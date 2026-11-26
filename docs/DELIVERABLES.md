@@ -38,7 +38,10 @@ State transitions
 Business rules
 - [x] Already-rented item cannot be rented again
 - [x] Delisted item cannot be selected for rental
-- [x] Renting to an existing username reuses that record
+- [x] Rental records use the authenticated user's account as renter
+- [x] Users cannot rent their own items
+- [x] Only the listing owner can delist, relist, or confirm a return
+- [x] Browse listings excludes the current user's own items and unavailable items
 - [x] End time = start time + number of days entered
 
 Authentication
@@ -58,9 +61,11 @@ Authentication
 - [x] Exit clears the in-memory login session
 - [x] Main menu loop with clean Exit (DB connection closed)
 - [x] List an item (name, description, cost per day)
+- [x] Browse available listings owned by other users, showing each listing owner
+- [x] Renting uses the logged-in user; no renter name is entered manually
 - [x] Paginated lists (5 per page, next/previous only when they exist, back to menu)
 - [x] Inventory + item detail with delist / relist
-- [x] Record a rental (new renter created, existing renter reused)
+- [x] Rent another user's listing with the logged-in account as renter
 - [x] Confirm a return (rental closed, `returned_at` set, item status correct)
 - [x] Rentals never deleted (history preserved)
 - [x] State machine enforced in code, not only by DB CHECK
@@ -77,12 +82,12 @@ Authentication
 - [x] Register an account and reach the main menu
 - [x] Log out by exiting and log back in on the next launch
 - [x] Reject a wrong password with a readable message
-- [x] Listing an item
+- [x] List an item under one account, then browse and rent it from another account
+- [x] Confirm a return as the listing owner
 - [x] Viewing inventory and delisting
-- [x] Recording a rental with a new renter
-- [x] Confirming a return
 - [x] Running the test suite
 
 ## Be ready to explain
 - [x] How the layered architecture is enforced in the codebase
+- [x] How ownership checks are enforced at the service layer
 - [x] How database exceptions are caught and handled in the repository layer

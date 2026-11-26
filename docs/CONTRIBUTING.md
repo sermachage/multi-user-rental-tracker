@@ -116,7 +116,7 @@ Service.AuthService -> PasswordHasher <- Infrastructure.Pbkdf2PasswordHasher
 | Layer | Package | May do | Must NOT do |
 |---|---|---|---|
 | Transport | `com.rental.transport` | print menus, read input | contain business rules or SQL |
-| Service | `com.rental.service` | authentication, business rules, state machine | print, read input, write SQL |
+| Service | `com.rental.service` | authentication, ownership checks, business rules, state machine | print, read input, write SQL |
 | Repository | `com.rental.repository` | SQL, translate `SQLException` into our typed exceptions | contain business decisions |
 | Infrastructure | `com.rental.infrastructure` | open connection, create schema, implement password hashing | contain business decisions |
 | Domain | `com.rental.domain` | plain data classes + enums | import any other layer |
@@ -137,6 +137,7 @@ hashing belongs in the infrastructure adapter; plaintext passwords must never be
 * Tests must pass **in any order** (no shared state).
 * Constraint tests assert the **exact exception type**, not just "something failed".
 * Authentication tests verify registration stores a hash and incorrect credentials are rejected.
+* Rental authorization tests verify users cannot rent their own items or modify another user's listings or returns.
 * Target is **100% JaCoCo coverage**. Run `mvn verify`, open `docs/coverage/index.html`.
 
 ---

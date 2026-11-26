@@ -97,6 +97,7 @@ That keeps things tidy: if we change how the menu looks, the storeroom is untouc
 [Step 6 DONE     ] waiter (menus)
 [Step 7  DONE ] seed data, diagram, coverage report
 [Step 8 DONE] account registration, login and password hashing <- you are here
+[Step 9 DONE] multi-user listings, rentals and ownership checks
 ```
 
 ---
@@ -115,3 +116,21 @@ or log in, then use the existing rental menu. Exiting clears the current user fr
 
 The database stores the hash, never the entered password. Old seeded users that have no password hash
 cannot sign in; they remain legacy data until a later seed-data update.
+
+---
+
+## Step 9: Sharing listings between users
+
+**What we did:** made the logged-in account the identity for every rental action. Each person sees
+their own inventory, while browsing shows only available items owned by other people. The renter
+name is no longer typed in because the session already identifies the renter.
+
+| Piece | In plain words |
+|---|---|
+| **Available listings query** | A shelf view that shows available items but hides your own items. |
+| **Renter account id** | The signed-in user's account is recorded on the rental, rather than a name entered at the prompt. |
+| **Service ownership checks** | The manager checks who owns a listing before allowing it to be delisted, relisted or returned. It also refuses to rent your own item. |
+| **Owner in listing details** | Each browse row identifies the person lending the item. |
+
+These checks are in the service, not just the menu. A caller cannot bypass ownership rules by
+calling the service with another user's item id.

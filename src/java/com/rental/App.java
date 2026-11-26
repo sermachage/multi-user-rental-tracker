@@ -7,7 +7,6 @@ import com.rental.infrastructure.Pbkdf2PasswordHasher;
 import com.rental.repository.ItemRepository;
 import com.rental.repository.RentalRepository;
 import com.rental.repository.UserRepository;
-import com.rental.repository.AppConfigurationRepository;
 import com.rental.service.AuthService;
 import com.rental.service.RentalService;
 import com.rental.transport.Menu;
@@ -28,8 +27,7 @@ public class App {
             UserRepository users = new UserRepository(database);
             ItemRepository items = new ItemRepository(database);
             RentalRepository rentals = new RentalRepository(database);
-            AppConfigurationRepository configuration = new AppConfigurationRepository(database);
-            RentalService service = new RentalService(users, items, rentals, configuration);
+            RentalService service = new RentalService(users, items, rentals);
             AuthService auth = new AuthService(users, new Pbkdf2PasswordHasher());
             new Menu(service, auth, users, items).run();
         } catch (Exception exception) {

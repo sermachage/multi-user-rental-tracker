@@ -28,11 +28,10 @@ The application opens `data/app.db` and creates the database schema if needed. E
 - Register an account and securely store its password hash.
 - Log in with an existing username and password; invalid credentials receive a generic, readable message.
 - Log out when exiting the application.
-- List items with a name, description, and daily cost.
-- Browse inventory, inspect item details, and delist or relist items.
-- Record rentals with a renter and duration; existing renter accounts are reused.
-- View active rentals by due date and confirm returns without deleting rental history.
-- Enforce item and rental status transitions in the domain model.
+- Every logged-in user can list items, view their own inventory, and delist or relist only their own items.
+- Browse available listings from other users, inspect the owner and item details, and rent as the logged-in user.
+- View active rentals for your own listings and confirm returns only for items you own.
+- Preserve rental history after returns and enforce item and rental status transitions in the service and domain model.
 - Paginate item lists in groups of five.
 
 ## Architecture
@@ -67,6 +66,6 @@ SQLite data is stored in `data/app.db`. The schema contains:
 - `users` — owner and renter accounts
 - `listed_items` — item listings and current status
 - `rentals` — rental and return history
-- `app_configuration` — the selected owner account id
+- `app_configuration` — retained for compatibility with the earlier single-owner version; the current multi-user flow does not use it
 
 See [`docs/er-diagram.md`](docs/er-diagram.md) for table columns, constraints, and relationships.

@@ -24,6 +24,10 @@
                        +--------------------+
 ```
 
+Each user can own multiple listings through `listed_items.owner_id`; each rental records the
+authenticated renter through `rentals.renter_id`. `app_configuration` is retained for compatibility
+with the earlier single-owner setup and is no longer used by the multi-user application flow.
+
 ## Constraints
 
 - `app_configuration` contains at most one row (`singleton_id = 1`) and stores the selected owner.

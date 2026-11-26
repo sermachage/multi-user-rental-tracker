@@ -48,7 +48,7 @@ public class Menu {
                 switch (choice) {
                     case "1" -> listItem();
                     case "2" -> inventory();
-                    case "3" -> recordRental();
+                    case "3" -> browseListings();
                     case "4" -> confirmReturn();
                     case "5", "0" -> running = false;
                     default -> System.out.println("Please choose an option from the menu.");
@@ -105,7 +105,7 @@ public class Menu {
         System.out.println("\n=== Rental tracker ===");
         System.out.println("1) List an item");
         System.out.println("2) View my inventory");
-        System.out.println("3) Record a rental");
+        System.out.println("3) Browse listings");
         System.out.println("4) Confirm a return");
         System.out.println("5) Exit");
         System.out.print("> ");
@@ -126,8 +126,8 @@ public class Menu {
         pagedItems("=== My inventory ===", service.inventory(currentUser.id()), false);
     }
 
-    private void recordRental() {
-        pagedItems("=== Available items ===", service.availableInventory(currentUser.id()), true);
+    private void browseListings() {
+        pagedItems("=== Listings ===", service.availableListings(currentUser.id()), true);
     }
 
     private void pagedItems(String title, List<Item> rows, boolean rentalMode) {
@@ -138,8 +138,14 @@ public class Menu {
             int end = Math.min(start + PAGE_SIZE, rows.size());
             for (int i = start; i < end; i++) {
                 Item item = rows.get(i);
-                System.out.println((i - start + 1) + ") " + item.itemName()
-                        + "  " + (rentalMode ? item.costPerDay() + " per day" : item.status().dbValue()));
+                System.out.print((i - start + 1) + ") " + item.itemName()
+                        + "  " + (rentalMode ? item.costPerDay() + "/day" : item.status().dbValue()));
+                if (rentalMode) {
+                    User itemOwner = users.findById(item.ownerId()).orElseThrow(
+                            () -> new NotFoundException("Owner not found"));
+                    System.out.print("  " + itemOwner.username());
+                }
+                System.out.println();
             }
             int choiceNumber = printPageControls(page, rows.size());
             System.out.print("> ");
@@ -202,11 +208,9 @@ public class Menu {
 
     private void rentalDetail(Item item) {
         printItemDetail(item);
-        System.out.print("Renter name: ");
-        String renter = input.nextLine();
         System.out.print("Duration in days: ");
         int days = readInt();
-        Rental rental = service.rent(currentUser.id(), item.itemId(), renter, days);
+        Rental rental = service.rent(currentUser.id(), item.itemId(), days);
         System.out.println("Rental recorded until " + rental.endTime() + ".");
     }
 
