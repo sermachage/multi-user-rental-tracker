@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  *
  * @param id        database id; {@code null} until the row has been saved
  * @param username  unique login/display name
- * @param password  empty (null) in project 1; used in project 2
+ * @param password  password hash for accounts that can log in; legacy renter records may be null
  * @param createdAt set by the database; {@code null} until the row has been saved
  */
 public record User(Long id, String username, String password, LocalDateTime createdAt) {
@@ -22,5 +22,17 @@ public record User(Long id, String username, String password, LocalDateTime crea
     /** Convenience factory for a brand-new, not-yet-saved user (no id, no timestamp). */
     public static User newUser(String username) {
         return new User(null, username, null, null);
+    }
+
+    /** Creates a new account with its already-hashed password. */
+    public static User newUser(String username, String passwordHash) {
+        return new User(null, username, passwordHash, null);
+    }
+
+    /** Returns account details without exposing the stored password hash. */
+    @Override
+    public String toString() {
+        return "User[id=" + id + ", username=" + username + ", password=[REDACTED], createdAt="
+                + createdAt + "]";
     }
 }

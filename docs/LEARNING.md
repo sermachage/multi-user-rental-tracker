@@ -13,6 +13,7 @@ A new section is added after every step.
 | The **manager** who enforces house rules | **Service** | Decides "can this item be rented?" |
 | The **storeroom clerk** | **Repository** | The only one allowed to fetch or store things in the storeroom (database). |
 | The **storeroom door and keys** | **Infrastructure** | Opens the connection to the database file. |
+| The **password lock** | **Password hasher** | Turns a password into a salted hash before it is saved. |
 | The **menu vocabulary** (dish names, order slips) | **Domain** | The shared words everyone uses: User, Item, Rental. |
 | The **storeroom** itself | **SQLite file** | Where information is kept so it survives when the app closes. |
 
@@ -50,7 +51,7 @@ That keeps things tidy: if we change how the menu looks, the storeroom is untouc
 
 | Piece | In plain words |
 |---|---|
-| **User** | A person's card: id, username, (later) password, sign-up time. The same card type is used for owners and renters. |
+| **User** | A person's card: id, username, password hash, sign-up time. The same card type is used for owners and renters. |
 | **Item** | A listing card: name, description, price per day, status, owner. |
 | **Rental** | A loan slip: which item, who borrowed it, start, due date, return time, status. |
 | **Record (Java)** | A card that is *sealed* once written. To change something you write a fresh copy, so two people can never accidentally scribble on the same card. |
@@ -89,10 +90,28 @@ That keeps things tidy: if we change how the menu looks, the storeroom is untouc
 
 ```
 [Step 1 DONE] workshop + rules
-[Step 2 DONE] vocabulary + item life rules       <- you are here
+[Step 2 DONE] vocabulary + item life rules
 [Step 3 DONE] storeroom door + shelves (database connection and tables)
 [Step 4 DONE    ] storeroom clerk (repositories + error alarms)
 [Step 5 DONE    ] manager (services)
 [Step 6 DONE     ] waiter (menus)
 [Step 7  DONE ] seed data, diagram, coverage report
+[Step 8 DONE] account registration, login and password hashing <- you are here
 ```
+
+---
+
+## Step 8: Accounts and passwords
+
+**What we did:** replaced automatic owner selection with an account prompt. A person can register
+or log in, then use the existing rental menu. Exiting clears the current user from the menu session.
+
+| Piece | In plain words |
+|---|---|
+| **AuthService** | The account desk: it registers users and checks login credentials before the menu opens. |
+| **PasswordHasher** | A service-layer promise for safely storing and checking passwords. |
+| **Pbkdf2PasswordHasher** | The infrastructure implementation: it uses a random salt and PBKDF2-HMAC-SHA-256 to save a password hash. |
+| **AuthenticationException** | A readable registration or login failure that does not expose database details. |
+
+The database stores the hash, never the entered password. Old seeded users that have no password hash
+cannot sign in; they remain legacy data until a later seed-data update.

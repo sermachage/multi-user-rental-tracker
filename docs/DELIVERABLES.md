@@ -29,7 +29,7 @@ before the final review.
 
 ### Behaviour (service layer)
 State transitions
-- [x] First launch creates the user; second run loads the same account
+- [x] Registration creates an account; login loads the same account on a later launch
 - [x] Listing sets item to `available`
 - [x] Recording a rental sets item to `rented`
 - [x] Confirming return sets item to `available`
@@ -41,13 +41,21 @@ Business rules
 - [x] Renting to an existing username reuses that record
 - [x] End time = start time + number of days entered
 
+Authentication
+- [x] Registration stores a salted password hash, never the plaintext password
+- [x] Correct password succeeds; wrong password and unknown username are rejected identically
+- [x] Duplicate usernames and blank registration fields receive readable messages
+
 ### Quality bar
 - [x] Every case above has a test
 - [x] Normal AND edge cases covered
 - [x] Tests isolated (each builds own data; pass in any order)
 
 ## Features (demo-ready)
-- [x] First launch asks for username; later runs load the account
+- [x] App prompts for login or registration at each launch
+- [x] Registration stores a salted password hash, not the plaintext password
+- [x] Login rejects incorrect credentials with a readable, generic message
+- [x] Exit clears the in-memory login session
 - [x] Main menu loop with clean Exit (DB connection closed)
 - [x] List an item (name, description, cost per day)
 - [x] Paginated lists (5 per page, next/previous only when they exist, back to menu)
@@ -66,7 +74,9 @@ Business rules
 - [x] Menu shows a friendly message and returns to menu instead of crashing
 
 ## Be ready to demonstrate
-- [x] First launch through to main menu
+- [x] Register an account and reach the main menu
+- [x] Log out by exiting and log back in on the next launch
+- [x] Reject a wrong password with a readable message
 - [x] Listing an item
 - [x] Viewing inventory and delisting
 - [x] Recording a rental with a new renter

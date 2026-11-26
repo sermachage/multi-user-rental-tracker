@@ -104,23 +104,29 @@ Rule of thumb: if you need the word "and" in the summary, make two commits.
 
 ## 6. Architecture rules (the important part)
 
-Dependencies only point **downward**:
+Application calls flow downward through the layers. Password hashing uses one dependency-inversion
+port: the service owns the `PasswordHasher` interface, and infrastructure provides its implementation.
 
 ```
 Transport -> Service -> Repository -> Infrastructure -> SQLite
         \________\___________\______-> Domain (usable by all)
+Service.AuthService -> PasswordHasher <- Infrastructure.Pbkdf2PasswordHasher
 ```
 
 | Layer | Package | May do | Must NOT do |
 |---|---|---|---|
 | Transport | `com.rental.transport` | print menus, read input | contain business rules or SQL |
-| Service | `com.rental.service` | business rules, state machine | print, read input, write SQL |
+| Service | `com.rental.service` | authentication, business rules, state machine | print, read input, write SQL |
 | Repository | `com.rental.repository` | SQL, translate `SQLException` into our typed exceptions | contain business decisions |
-| Infrastructure | `com.rental.infrastructure` | open connection, create schema | know about domain rules |
+| Infrastructure | `com.rental.infrastructure` | open connection, create schema, implement password hashing | contain business decisions |
 | Domain | `com.rental.domain` | plain data classes + enums | import any other layer |
 
 Objects are connected by **constructor injection** (a class receives its dependencies as constructor
 arguments; it never builds them itself). Only `App.java` wires things together.
+
+Authentication follows dependency inversion: `AuthService` uses the `PasswordHasher` interface in
+the service layer, and `Pbkdf2PasswordHasher` implements that interface in infrastructure. Password
+hashing belongs in the infrastructure adapter; plaintext passwords must never be stored.
 
 ---
 
@@ -130,6 +136,7 @@ arguments; it never builds them itself). Only `App.java` wires things together.
 * Each test builds its own data, runs **one** operation, then **checks the database directly**.
 * Tests must pass **in any order** (no shared state).
 * Constraint tests assert the **exact exception type**, not just "something failed".
+* Authentication tests verify registration stores a hash and incorrect credentials are rejected.
 * Target is **100% JaCoCo coverage**. Run `mvn verify`, open `docs/coverage/index.html`.
 
 ---
