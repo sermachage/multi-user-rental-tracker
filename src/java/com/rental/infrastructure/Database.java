@@ -1,5 +1,6 @@
 package com.rental.infrastructure;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -16,15 +17,25 @@ public class Database implements AutoCloseable {
 
     /** Opens {@code databasePath}, creates parent directories, and initializes the schema. */
     public Database(Path databasePath) {
+        Connection opened = null;
         try {
             if (databasePath.getParent() != null) {
                 Files.createDirectories(databasePath.getParent());
             }
-            connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
-            connection.setAutoCommit(true);
-            createSchema(connection);
-        } catch (Exception exception) {
-            throw new DatabaseException("Cannot open database", exception);
+            opened = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
+            opened.setAutoCommit(true);
+            createSchema(opened);
+            connection = opened;
+        } catch (IOException | SQLException exception) {
+            DatabaseException failure = new DatabaseException("Cannot open database", exception);
+            if (opened != null) {
+                try {
+                    opened.close();
+                } catch (SQLException closeException) {
+                    failure.addSuppressed(closeException);
+                }
+            }
+            throw failure;
         }
     }
 
@@ -81,7 +92,7 @@ public class Database implements AutoCloseable {
 
     /** Closes the database connection. */
     @Override
-    public void close() throws Exception {
+    public void close() throws SQLException {
         connection.close();
     }
 }

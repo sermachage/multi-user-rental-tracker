@@ -139,6 +139,7 @@ hashing belongs in the infrastructure adapter; plaintext passwords must never be
 * Authentication tests verify registration stores a hash and incorrect credentials are rejected.
 * Rental authorization tests verify users cannot rent their own items or modify another user's listings or returns.
 * Entity validation is centralized by entity and invoked before write operations reach repositories.
+* Database startup failures must close any connection already opened, and CLI errors must not expose SQL details.
 * Target is **100% JaCoCo coverage**. Run `mvn verify`, open `docs/coverage/index.html`.
 
 ---

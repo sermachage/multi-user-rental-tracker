@@ -1,9 +1,11 @@
 package com.rental;
 
 import java.nio.file.Path;
+import java.sql.SQLException;
 
 import com.rental.infrastructure.Database;
 import com.rental.infrastructure.Pbkdf2PasswordHasher;
+import com.rental.repository.DatabaseException;
 import com.rental.repository.ItemRepository;
 import com.rental.repository.RentalRepository;
 import com.rental.repository.UserRepository;
@@ -30,8 +32,10 @@ public class App {
             RentalService service = new RentalService(users, items, rentals);
             AuthService auth = new AuthService(users, new Pbkdf2PasswordHasher());
             new Menu(service, auth, users, items).run();
-        } catch (Exception exception) {
-            System.out.println("The application could not start: " + exception.getMessage());
+        } catch (DatabaseException | SQLException exception) {
+            System.err.println("The application could not start because the database is unavailable.");
+        } catch (RuntimeException exception) {
+            System.err.println("The application could not start because of an unexpected error.");
         }
     }
 }

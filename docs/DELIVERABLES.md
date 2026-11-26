@@ -83,6 +83,8 @@ Validation
 - [x] Typed exception: mapping exception
 - [x] Repository catches `SQLException` and throws the typed exception
 - [x] Menu shows a friendly message and returns to menu instead of crashing
+- [x] Database connection is closed if schema initialization fails
+- [x] Unexpected startup and database errors do not expose internal messages to users
 
 ## Be ready to demonstrate
 - [x] Register an account and reach the main menu

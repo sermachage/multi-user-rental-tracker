@@ -292,8 +292,10 @@ public class Menu {
             System.out.println("Saved data could not be read.");
         } else if (exception instanceof DatabaseException) {
             System.out.println("The database could not complete the operation.");
-        } else {
+        } else if (exception instanceof IllegalArgumentException || exception instanceof IllegalStateException) {
             System.out.println(exception.getMessage());
+        } else {
+            System.out.println("The operation could not be completed. Please try again.");
         }
     }
 

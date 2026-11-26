@@ -100,7 +100,8 @@ prove that SQLite constraints are a second line of defense.
 [Step 7  DONE ] seed data, diagram, coverage report
 [Step 8 DONE] account registration, login and password hashing
 [Step 9 DONE] multi-user listings, rentals and ownership checks
-[Step 10 DONE] entity validation before persistence <- you are here
+[Step 10 DONE] entity validation before persistence
+[Step 11 DONE] clean failures and database resource cleanup <- you are here
 ```
 
 ---
@@ -154,3 +155,18 @@ rejected before a write reaches SQLite.
 
 The service remains the boundary between untrusted menu input and the repositories. It validates
 the submitted fields first, then performs lookups needed to confirm account, item, and ownership references.
+
+---
+
+## Step 11: Failing cleanly
+
+**What we did:** made database startup cleanup explicit. If SQLite opens but schema setup fails,
+the connection is closed before the application reports a typed database error. At the CLI boundary,
+expected errors get readable messages while database internals and unexpected exception details stay hidden.
+
+| Situation | What happens |
+|---|---|
+| Database open or schema setup fails | Any connection already opened is closed, and startup reports that the database is unavailable. |
+| Database operation fails in the menu | The user sees a short database message; SQL details stay internal to the exception. |
+| Unexpected menu failure | The menu displays a generic recoverable message instead of exception internals. |
+| Normal exit | The application closes the shared connection through try-with-resources. |

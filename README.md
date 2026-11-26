@@ -32,6 +32,7 @@ The application opens `data/app.db` and creates the database schema if needed. E
 - Browse available listings from other users, inspect the owner and item details, and rent as the logged-in user.
 - View active rentals for your own listings and confirm returns only for items you own.
 - Validate account, listing, and rental fields in their domain entities before write operations reach the database.
+- Close the database connection even if schema initialization fails, and show short user-facing errors instead of database details.
 - Preserve rental history after returns and enforce item and rental status transitions in the service and domain model.
 - Paginate item lists in groups of five.
 
