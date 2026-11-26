@@ -57,11 +57,7 @@ public class RentalService {
 
     /** Lists an item and starts its lifecycle. */
     public Item listItem(long ownerId, String name, String description, int costPerDay) {
-        requireText(name, "Item name");
-        requireText(description, "Description");
-        if (costPerDay < 0) {
-            throw new IllegalArgumentException("Cost per day cannot be negative");
-        }
+        Item.validateListing(ownerId, name, description, costPerDay);
         return items.insert(Item.newListing(ownerId, name.trim(), description.trim(), costPerDay));
     }
 
@@ -83,6 +79,8 @@ public class RentalService {
 
     /** Records the current user's rental of another user's available item. */
     public Rental rent(long renterId, long itemId, int days) {
+        LocalDateTime start = LocalDateTime.now().withNano(0);
+        Rental.validateNewRental(itemId, renterId, start, days);
         User renter = users.findById(renterId).orElseThrow(
                 () -> new NotFoundException("User not found: " + renterId));
         Item item = items.findById(itemId).orElseThrow(
@@ -93,10 +91,6 @@ public class RentalService {
         if (item.status() != ItemStatus.AVAILABLE) {
             throw new IllegalStateException("Only available items can be rented");
         }
-        if (days <= 0) {
-            throw new IllegalArgumentException("Rental duration must be at least one day");
-        }
-        LocalDateTime start = LocalDateTime.now().withNano(0);
         Rental rental = rentals.insert(Rental.newRental(itemId, renter.id(), start, days));
         items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.RENTED)));
         return rental;
@@ -116,9 +110,4 @@ public class RentalService {
         return closed;
     }
 
-    private static void requireText(String value, String label) {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IllegalArgumentException(label + " cannot be empty");
-        }
-    }
 }

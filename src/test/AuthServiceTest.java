@@ -67,9 +67,9 @@ class AuthServiceTest {
         try (Database database = new Database(temp.resolve("app.db"))) {
             AuthService auth = new AuthService(new UserRepository(database), new Pbkdf2PasswordHasher());
 
-            assertEquals("Username is required.", assertThrows(AuthenticationException.class,
+            assertEquals("username cannot be empty", assertThrows(AuthenticationException.class,
                     () -> auth.register("  ", "some password")).getMessage());
-            assertEquals("Password is required.", assertThrows(AuthenticationException.class,
+            assertEquals("password cannot be empty", assertThrows(AuthenticationException.class,
                     () -> auth.register("liisa", "  ")).getMessage());
         }
     }

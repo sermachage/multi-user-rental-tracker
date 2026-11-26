@@ -19,9 +19,12 @@ public class AuthService {
 
     /** Creates an account and stores only a salted password hash. */
     public User register(String username, String password) {
-        String normalizedUsername = normalizeUsername(username);
-        if (password == null || password.isBlank()) {
-            throw new AuthenticationException("Password is required.");
+        String normalizedUsername;
+        try {
+            normalizedUsername = User.validateUsername(username);
+            User.validatePassword(password);
+        } catch (IllegalArgumentException exception) {
+            throw new AuthenticationException(exception.getMessage(), exception);
         }
         if (users.findByUsername(normalizedUsername).isPresent()) {
             throw new AuthenticationException("That username is already taken.");
@@ -45,13 +48,6 @@ public class AuthService {
             return user.get();
         }
         throw invalidCredentials();
-    }
-
-    private static String normalizeUsername(String username) {
-        if (username == null || username.isBlank()) {
-            throw new AuthenticationException("Username is required.");
-        }
-        return username.trim();
     }
 
     private static AuthenticationException invalidCredentials() {

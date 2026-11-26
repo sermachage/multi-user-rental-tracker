@@ -129,6 +129,46 @@ class RentalServiceTest {
     }
 
     @Test
+    void invalidListingAndRentalInputsNeverReachPersistence(@TempDir Path temp) throws Exception {
+        try (Database database = new Database(temp.resolve("app.db"))) {
+            UserRepository users = new UserRepository(database);
+            ItemRepository items = new ItemRepository(database);
+            RentalRepository rentals = new RentalRepository(database);
+            RentalService service = service(database, users, items, rentals);
+
+            User owner = users.insert(User.newUser("liisa"));
+            User renter = users.insert(User.newUser("meelis"));
+            Item item = service.listItem(owner.id(), "Ladder", "Tall", 5);
+
+            assertEquals("cost per day cannot be negative", assertThrows(IllegalArgumentException.class,
+                    () -> service.listItem(owner.id(), "Drill", "Cordless", -1)).getMessage());
+            assertEquals("rental duration must be at least 1 day",
+                    assertThrows(IllegalArgumentException.class,
+                            () -> service.rent(renter.id(), item.itemId(), 0)).getMessage());
+
+            assertEquals(1, items.findByOwner(owner.id()).size());
+            assertTrue(rentals.findActiveByOwner(owner.id()).isEmpty());
+            assertEquals(ItemStatus.AVAILABLE, items.findById(item.itemId()).orElseThrow().status());
+        }
+    }
+
+    @Test
+    void rentalRejectsReferencesThatDoNotExist(@TempDir Path temp) throws Exception {
+        try (Database database = new Database(temp.resolve("app.db"))) {
+            UserRepository users = new UserRepository(database);
+            ItemRepository items = new ItemRepository(database);
+            RentalRepository rentals = new RentalRepository(database);
+            RentalService service = service(database, users, items, rentals);
+
+            User renter = users.insert(User.newUser("meelis"));
+
+            assertThrows(NotFoundException.class, () -> service.rent(renter.id(), 999L, 1));
+            assertThrows(NotFoundException.class, () -> service.rent(999L, 1L, 1));
+            assertTrue(rentals.findActiveByOwner(renter.id()).isEmpty());
+        }
+    }
+
+    @Test
     void onlyItemOwnerCanDelistRelistOrConfirmReturn(@TempDir Path temp) throws Exception {
         try (Database database = new Database(temp.resolve("app.db"))) {
             UserRepository users = new UserRepository(database);

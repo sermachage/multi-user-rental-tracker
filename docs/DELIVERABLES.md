@@ -49,6 +49,12 @@ Authentication
 - [x] Correct password succeeds; wrong password and unknown username are rejected identically
 - [x] Duplicate usernames and blank registration fields receive readable messages
 
+Validation
+- [x] User validation rejects blank usernames and passwords
+- [x] Item validation rejects missing owner/name/description and negative cost
+- [x] Rental validation rejects invalid references, missing start times and non-positive durations
+- [x] Services invoke entity validation before write operations reach repositories
+
 ### Quality bar
 - [x] Every case above has a test
 - [x] Normal AND edge cases covered

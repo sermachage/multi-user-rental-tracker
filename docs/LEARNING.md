@@ -82,7 +82,9 @@ That keeps things tidy: if we change how the menu looks, the storeroom is untouc
 - All of them use the same cards, so everyone speaks the same language.
 - The Domain depends on nobody. It is the dictionary everyone else reads.
 
-**Why no checking of empty names in the cards?** Checking user input is the manager's job (Service). Also, we need to prove later that the *database itself* refuses bad data, so the cards must be able to carry bad data that far.
+**Why keep record constructors unvalidated?** The Service calls each entity's validator before
+writing user input. Constructors stay simple so repository tests can still build invalid records and
+prove that SQLite constraints are a second line of defense.
 
 ---
 
@@ -96,8 +98,9 @@ That keeps things tidy: if we change how the menu looks, the storeroom is untouc
 [Step 5 DONE    ] manager (services)
 [Step 6 DONE     ] waiter (menus)
 [Step 7  DONE ] seed data, diagram, coverage report
-[Step 8 DONE] account registration, login and password hashing <- you are here
+[Step 8 DONE] account registration, login and password hashing
 [Step 9 DONE] multi-user listings, rentals and ownership checks
+[Step 10 DONE] entity validation before persistence <- you are here
 ```
 
 ---
@@ -134,3 +137,20 @@ name is no longer typed in because the session already identifies the renter.
 
 These checks are in the service, not just the menu. A caller cannot bypass ownership rules by
 calling the service with another user's item id.
+
+---
+
+## Step 10: Checking input before saving
+
+**What we did:** moved field rules into one validator per entity. Services ask those validators
+before saving accounts, listings or rentals, so blank names and invalid prices or durations are
+rejected before a write reaches SQLite.
+
+| Entity | Checks |
+|---|---|
+| **User** | Username and registration password must not be blank; usernames are trimmed for storage. |
+| **Item** | Owner id must be positive, name and description must contain text, and daily cost cannot be negative. |
+| **Rental** | Item/renter ids must be positive, a start time is required, and duration must be at least one day. |
+
+The service remains the boundary between untrusted menu input and the repositories. It validates
+the submitted fields first, then performs lookups needed to confirm account, item, and ownership references.
