@@ -1,9 +1,11 @@
 package com.rental.transport;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 import com.rental.domain.*;
+import com.rental.infrastructure.StructuredLogger;
 import com.rental.repository.*;
 import com.rental.service.AuthService;
 import com.rental.service.AuthenticationException;
@@ -54,6 +56,11 @@ public class Menu {
                     default -> System.out.println("Please choose an option from the menu.");
                 }
             } catch (RuntimeException exception) {
+                StructuredLogger.application().log(
+                        exception instanceof DatabaseException || exception instanceof MappingException
+                                ? StructuredLogger.Level.ERROR : StructuredLogger.Level.WARN,
+                        "menu.operation.failed",
+                        Map.of("choice", choice, "error", exception.getClass().getSimpleName()));
                 printFriendlyError(exception);
             }
         }

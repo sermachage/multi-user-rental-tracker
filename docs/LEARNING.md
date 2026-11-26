@@ -102,6 +102,7 @@ prove that SQLite constraints are a second line of defense.
 [Step 9 DONE] multi-user listings, rentals and ownership checks
 [Step 10 DONE] entity validation before persistence
 [Step 11 DONE] clean failures and database resource cleanup <- you are here
+[Step 12 DONE] structured operational logging
 ```
 
 ---
@@ -170,3 +171,16 @@ expected errors get readable messages while database internals and unexpected ex
 | Database operation fails in the menu | The user sees a short database message; SQL details stay internal to the exception. |
 | Unexpected menu failure | The menu displays a generic recoverable message instead of exception internals. |
 | Normal exit | The application closes the shared connection through try-with-resources. |
+
+---
+
+## Step 12: Leaving a trail
+
+**What we did:** added one structured logger shared across the application. It appends UTC
+timestamped entries with a level, event name and context to `data/app.log`. Authentication,
+validation, repository failures, item listings, rentals, returns and database lifecycle events
+all use the same format.
+
+Password fields are redacted by the logger, and application code does not add either plaintext
+passwords or hashes to log context. The log file is ignored by Git because it is runtime data,
+not source or a coverage deliverable.

@@ -2,8 +2,10 @@ package com.rental.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import com.rental.domain.*;
+import com.rental.infrastructure.StructuredLogger;
 import com.rental.repository.*;
 
 /** Enforces user, listing, rental, and return rules. */
@@ -57,42 +59,71 @@ public class RentalService {
 
     /** Lists an item and starts its lifecycle. */
     public Item listItem(long ownerId, String name, String description, int costPerDay) {
-        Item.validateListing(ownerId, name, description, costPerDay);
-        return items.insert(Item.newListing(ownerId, name.trim(), description.trim(), costPerDay));
+        try {
+            Item.validateListing(ownerId, name, description, costPerDay);
+        } catch (IllegalArgumentException exception) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "validation.failed",
+                    Map.of("entity", "Item", "reason", exception.getMessage()));
+            throw exception;
+        }
+        Item listed = items.insert(Item.newListing(ownerId, name.trim(), description.trim(), costPerDay));
+        StructuredLogger.application().log(StructuredLogger.Level.INFO, "item.listed",
+                Map.of("item_id", listed.itemId(), "owner_id", ownerId));
+        return listed;
     }
 
     /** Delists an owned item. */
     public Item delist(long ownerId, long itemId) {
         Item item = findOwnedItem(ownerId, itemId);
         ItemStatus target = item.status() == ItemStatus.RENTED ? ItemStatus.UNLISTED : ItemStatus.UNLISTED;
-        return items.updateStatus(item.withStatus(item.status().transitionTo(target)));
+        Item delisted = items.updateStatus(item.withStatus(item.status().transitionTo(target)));
+        StructuredLogger.application().log(StructuredLogger.Level.INFO, "item.delisted",
+                Map.of("item_id", itemId, "owner_id", ownerId));
+        return delisted;
     }
 
     /** Relists an unlisted item, unless it still has an active rental. */
     public Item relist(long ownerId, long itemId) {
         Item item = findOwnedItem(ownerId, itemId);
         if (rentals.hasActiveRental(itemId)) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "operation.rejected",
+                    Map.of("op", "item.relist", "reason", "active_rental", "item_id", itemId));
             throw new IllegalStateException("Cannot relist an item while it is rented");
         }
-        return items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));
+        Item relisted = items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));
+        StructuredLogger.application().log(StructuredLogger.Level.INFO, "item.relisted",
+                Map.of("item_id", itemId, "owner_id", ownerId));
+        return relisted;
     }
 
     /** Records the current user's rental of another user's available item. */
     public Rental rent(long renterId, long itemId, int days) {
         LocalDateTime start = LocalDateTime.now().withNano(0);
-        Rental.validateNewRental(itemId, renterId, start, days);
+        try {
+            Rental.validateNewRental(itemId, renterId, start, days);
+        } catch (IllegalArgumentException exception) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "validation.failed",
+                    Map.of("entity", "Rental", "reason", exception.getMessage()));
+            throw exception;
+        }
         User renter = users.findById(renterId).orElseThrow(
                 () -> new NotFoundException("User not found: " + renterId));
         Item item = items.findById(itemId).orElseThrow(
                 () -> new NotFoundException("Item not found: " + itemId));
         if (item.ownerId().equals(renter.id())) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "operation.rejected",
+                    Map.of("op", "rental.create", "reason", "own_item", "item_id", itemId));
             throw new IllegalStateException("You cannot rent your own item");
         }
         if (item.status() != ItemStatus.AVAILABLE) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "operation.rejected",
+                    Map.of("op", "rental.create", "reason", "item_unavailable", "item_id", itemId));
             throw new IllegalStateException("Only available items can be rented");
         }
         Rental rental = rentals.insert(Rental.newRental(itemId, renter.id(), start, days));
         items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.RENTED)));
+        StructuredLogger.application().log(StructuredLogger.Level.INFO, "rental.created",
+                Map.of("rental_id", rental.rentalId(), "item_id", itemId, "renter_id", renter.id()));
         return rental;
     }
 
@@ -100,6 +131,9 @@ public class RentalService {
     public Rental confirmReturn(long ownerId, long rentalId) {
         Rental rental = findOwnedRental(ownerId, rentalId);
         if (rental.status() != RentalStatus.ACTIVE) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "operation.rejected",
+                    Map.of("op", "return.confirm", "reason", "rental_already_closed",
+                            "rental_id", rentalId));
             throw new IllegalStateException("Rental is already closed");
         }
         Item item = findOwnedItem(ownerId, rental.itemId());
@@ -107,6 +141,8 @@ public class RentalService {
         if (item.status() == ItemStatus.RENTED) {
             items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));
         }
+        StructuredLogger.application().log(StructuredLogger.Level.INFO, "return.confirmed",
+                Map.of("rental_id", closed.rentalId(), "item_id", item.itemId(), "owner_id", ownerId));
         return closed;
     }
 

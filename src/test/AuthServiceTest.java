@@ -1,5 +1,6 @@
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,12 @@ class AuthServiceTest {
             assertFalse(registered.toString().contains(stored.password()));
             assertEquals(registered, stored);
             assertEquals(stored, auth.login("liisa", password));
+
+            String log = Files.readString(Path.of("data", "app.log"));
+            assertTrue(log.contains("user.registered"));
+            assertTrue(log.contains("auth.login.succeeded"));
+            assertFalse(log.contains(password));
+            assertFalse(log.contains(stored.password()));
         }
     }
 

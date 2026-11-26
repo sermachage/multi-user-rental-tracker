@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Map;
 
 import com.rental.repository.DatabaseException;
 
@@ -18,6 +19,8 @@ public class Database implements AutoCloseable {
     /** Opens {@code databasePath}, creates parent directories, and initializes the schema. */
     public Database(Path databasePath) {
         Connection opened = null;
+        StructuredLogger.application().log(StructuredLogger.Level.INFO,
+                "db.connection.opening", Map.of("database", "sqlite"));
         try {
             if (databasePath.getParent() != null) {
                 Files.createDirectories(databasePath.getParent());
@@ -35,6 +38,8 @@ public class Database implements AutoCloseable {
                     failure.addSuppressed(closeException);
                 }
             }
+            StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.connection.open.failed",
+                    Map.of("error", exception.getClass().getSimpleName()));
             throw failure;
         }
     }
@@ -93,6 +98,14 @@ public class Database implements AutoCloseable {
     /** Closes the database connection. */
     @Override
     public void close() throws SQLException {
-        connection.close();
+        try {
+            connection.close();
+        } catch (SQLException exception) {
+            StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.connection.close.failed",
+                    Map.of("error", exception.getClass().getSimpleName()));
+            throw exception;
+        }
+        StructuredLogger.application().log(StructuredLogger.Level.INFO,
+                "db.connection.closed", Map.of("database", "sqlite"));
     }
 }

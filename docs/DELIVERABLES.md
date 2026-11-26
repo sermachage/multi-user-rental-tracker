@@ -86,6 +86,11 @@ Validation
 - [x] Database connection is closed if schema initialization fails
 - [x] Unexpected startup and database errors do not expose internal messages to users
 
+## Structured logging
+- [x] Log entries include a UTC timestamp, severity, event name, and context fields
+- [x] Log account, validation, database, listing, rental, return, and connection lifecycle events
+- [x] Password values are redacted and never written in plaintext or hashed form
+
 ## Be ready to demonstrate
 - [x] Register an account and reach the main menu
 - [x] Log out by exiting and log back in on the next launch

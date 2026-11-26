@@ -33,6 +33,7 @@ The application opens `data/app.db` and creates the database schema if needed. E
 - View active rentals for your own listings and confirm returns only for items you own.
 - Validate account, listing, and rental fields in their domain entities before write operations reach the database.
 - Close the database connection even if schema initialization fails, and show short user-facing errors instead of database details.
+- Write structured UTC events to `data/app.log` for account, listing, rental, database, validation, and failure activity; passwords are redacted and never logged.
 - Preserve rental history after returns and enforce item and rental status transitions in the service and domain model.
 - Paginate item lists in groups of five.
 
