@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Menu.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rental.transport</a> &gt; <span class="el_source">Menu.java</span></div><h1>Menu.java</h1><pre class="source lang-java linenums">package com.rental.transport;
+
+import java.util.List;
+import java.util.Scanner;
+
+import com.rental.domain.*;
+import com.rental.repository.*;
+import com.rental.service.RentalService;
+
+/** Interactive command-line transport for the rental tracker. */
+public class Menu {
+    private static final int PAGE_SIZE = 5;
+
+    private final RentalService service;
+    private final UserRepository users;
+    private final ItemRepository items;
+    private final Scanner input;
+    private User owner;
+
+    public Menu(RentalService service, UserRepository users, ItemRepository items) {
+<span class="nc" id="L21">        this(service, users, items, new Scanner(System.in));</span>
+<span class="nc" id="L22">    }</span>
+
+    /** Creates the menu with an input source, allowing the console flow to be tested. */
+<span class="fc" id="L25">    public Menu(RentalService service, UserRepository users, ItemRepository items, Scanner input) {</span>
+<span class="fc" id="L26">        this.service = service;</span>
+<span class="fc" id="L27">        this.users = users;</span>
+<span class="fc" id="L28">        this.items = items;</span>
+<span class="fc" id="L29">        this.input = input;</span>
+<span class="fc" id="L30">    }</span>
+
+    /** Runs the main menu until the user chooses Exit. */
+    public void run() {
+<span class="fc" id="L34">        owner = service.findOwner().orElseGet(this::createOwner);</span>
+<span class="fc" id="L35">        System.out.println(&quot;Welcome, &quot; + owner.username() + &quot;.&quot;);</span>
+<span class="fc" id="L36">        System.out.println(AppBanner());</span>
+<span class="fc" id="L37">        boolean running = true;</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        while (running) {</span>
+<span class="fc" id="L39">            printMainMenu();</span>
+<span class="fc" id="L40">            String choice = input.nextLine().trim();</span>
+            try {
+<span class="pc bpc" id="L42" title="4 of 6 branches missed.">                switch (choice) {</span>
+<span class="fc" id="L43">                    case &quot;1&quot; -&gt; listItem();</span>
+<span class="nc" id="L44">                    case &quot;2&quot; -&gt; inventory();</span>
+<span class="nc" id="L45">                    case &quot;3&quot; -&gt; recordRental();</span>
+<span class="nc" id="L46">                    case &quot;4&quot; -&gt; confirmReturn();</span>
+<span class="fc" id="L47">                    case &quot;5&quot;, &quot;0&quot; -&gt; running = false;</span>
+<span class="nc" id="L48">                    default -&gt; System.out.println(&quot;Please choose an option from the menu.&quot;);</span>
+                }
+<span class="nc" id="L50">            } catch (RuntimeException exception) {</span>
+<span class="nc" id="L51">                printFriendlyError(exception);</span>
+<span class="fc" id="L52">            }</span>
+<span class="fc" id="L53">        }</span>
+<span class="fc" id="L54">        System.out.println(&quot;Goodbye.&quot;);</span>
+<span class="fc" id="L55">    }</span>
+
+    private User createOwner() {
+<span class="fc" id="L58">        System.out.print(&quot;Choose a username: &quot;);</span>
+<span class="fc" id="L59">        return service.loadOwner(input.nextLine());</span>
+    }
+
+    private void printMainMenu() {
+<span class="fc" id="L63">        System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
+<span class="fc" id="L64">        System.out.println(&quot;1) List an item&quot;);</span>
+<span class="fc" id="L65">        System.out.println(&quot;2) View my inventory&quot;);</span>
+<span class="fc" id="L66">        System.out.println(&quot;3) Record a rental&quot;);</span>
+<span class="fc" id="L67">        System.out.println(&quot;4) Confirm a return&quot;);</span>
+<span class="fc" id="L68">        System.out.println(&quot;5) Exit&quot;);</span>
+<span class="fc" id="L69">        System.out.print(&quot;&gt; &quot;);</span>
+<span class="fc" id="L70">    }</span>
+
+    private void listItem() {
+<span class="fc" id="L73">        System.out.print(&quot;Item name: &quot;);</span>
+<span class="fc" id="L74">        String name = input.nextLine();</span>
+<span class="fc" id="L75">        System.out.print(&quot;Description: &quot;);</span>
+<span class="fc" id="L76">        String description = input.nextLine();</span>
+<span class="fc" id="L77">        System.out.print(&quot;Cost per day: &quot;);</span>
+<span class="fc" id="L78">        int cost = readInt();</span>
+<span class="fc" id="L79">        Item item = service.listItem(owner.id(), name, description, cost);</span>
+<span class="fc" id="L80">        System.out.println(&quot;Listed &quot; + item.itemName() + &quot;.&quot;);</span>
+<span class="fc" id="L81">    }</span>
+
+    private void inventory() {
+<span class="nc" id="L84">        pagedItems(&quot;=== My inventory ===&quot;, service.inventory(owner.id()), false);</span>
+<span class="nc" id="L85">    }</span>
+
+    private void recordRental() {
+<span class="nc" id="L88">        pagedItems(&quot;=== Available items ===&quot;, service.availableInventory(owner.id()), true);</span>
+<span class="nc" id="L89">    }</span>
+
+    private void pagedItems(String title, List&lt;Item&gt; rows, boolean rentalMode) {
+<span class="nc" id="L92">        int page = 0;</span>
+        while (true) {
+<span class="nc" id="L94">            System.out.println(&quot;\n&quot; + title);</span>
+<span class="nc" id="L95">            int start = page * PAGE_SIZE;</span>
+<span class="nc" id="L96">            int end = Math.min(start + PAGE_SIZE, rows.size());</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">            for (int i = start; i &lt; end; i++) {</span>
+<span class="nc" id="L98">                Item item = rows.get(i);</span>
+<span class="nc" id="L99">                System.out.println((i - start + 1) + &quot;) &quot; + item.itemName()</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">                        + &quot;  &quot; + (rentalMode ? item.costPerDay() + &quot; per day&quot; : item.status().dbValue()));</span>
+            }
+<span class="nc" id="L102">            int choiceNumber = printPageControls(page, rows.size());</span>
+<span class="nc" id="L103">            System.out.print(&quot;&gt; &quot;);</span>
+<span class="nc" id="L104">            String choice = input.nextLine().trim();</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">            if (choice.equalsIgnoreCase(&quot;back&quot;)) {</span>
+<span class="nc" id="L106">                return;</span>
+            }
+<span class="nc bnc" id="L108" title="All 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;next&quot;) &amp;&amp; end &lt; rows.size()) {</span>
+<span class="nc" id="L109">                page++;</span>
+<span class="nc" id="L110">                continue;</span>
+            }
+<span class="nc bnc" id="L112" title="All 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;previous&quot;) &amp;&amp; page &gt; 0) {</span>
+<span class="nc" id="L113">                page--;</span>
+<span class="nc" id="L114">                continue;</span>
+            }
+            try {
+<span class="nc" id="L117">                int selected = Integer.parseInt(choice);</span>
+<span class="nc bnc" id="L118" title="All 4 branches missed.">                if (selected &gt;= 1 &amp;&amp; selected &lt;= end - start) {</span>
+<span class="nc" id="L119">                    Item item = rows.get(start + selected - 1);</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">                    if (rentalMode) {</span>
+<span class="nc" id="L121">                        rentalDetail(item);</span>
+                    } else {
+<span class="nc" id="L123">                        inventoryDetail(item);</span>
+                    }
+<span class="nc" id="L125">                    return;</span>
+                }
+<span class="nc" id="L127">            } catch (NumberFormatException ignored) {</span>
+                // Invalid controls are handled as a menu choice error.
+<span class="nc" id="L129">            }</span>
+<span class="nc" id="L130">            System.out.println(&quot;Please choose a listed control.&quot;);</span>
+<span class="nc" id="L131">        }</span>
+    }
+
+    private int printPageControls(int page, int size) {
+<span class="nc" id="L135">        int end = Math.min((page + 1) * PAGE_SIZE, size);</span>
+<span class="nc" id="L136">        int option = 1;</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">        if (page &gt; 0) {</span>
+<span class="nc" id="L138">            System.out.println(&quot;previous&quot;);</span>
+        }
+<span class="nc bnc" id="L140" title="All 2 branches missed.">        if (end &lt; size) {</span>
+<span class="nc" id="L141">            System.out.println(&quot;next&quot;);</span>
+        }
+<span class="nc" id="L143">        System.out.println(&quot;back&quot;);</span>
+<span class="nc" id="L144">        return option;</span>
+    }
+
+    private void inventoryDetail(Item item) {
+<span class="nc" id="L148">        printItemDetail(item);</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">        System.out.println(&quot;1) &quot; + (item.status() == ItemStatus.UNLISTED ? &quot;Relist&quot; : &quot;Delist&quot;));</span>
+<span class="nc" id="L150">        System.out.println(&quot;2) Back to list&quot;);</span>
+<span class="nc" id="L151">        System.out.print(&quot;&gt; &quot;);</span>
+<span class="nc" id="L152">        String choice = input.nextLine().trim();</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        if (&quot;1&quot;.equals(choice)) {</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">            Item updated = item.status() == ItemStatus.UNLISTED</span>
+<span class="nc" id="L155">                    ? service.relist(owner.id(), item.itemId())</span>
+<span class="nc" id="L156">                    : service.delist(owner.id(), item.itemId());</span>
+<span class="nc" id="L157">            System.out.println(&quot;Item status: &quot; + updated.status().dbValue());</span>
+        }
+<span class="nc" id="L159">    }</span>
+
+    private void rentalDetail(Item item) {
+<span class="nc" id="L162">        printItemDetail(item);</span>
+<span class="nc" id="L163">        System.out.print(&quot;Renter name: &quot;);</span>
+<span class="nc" id="L164">        String renter = input.nextLine();</span>
+<span class="nc" id="L165">        System.out.print(&quot;Duration in days: &quot;);</span>
+<span class="nc" id="L166">        int days = readInt();</span>
+<span class="nc" id="L167">        Rental rental = service.rent(owner.id(), item.itemId(), renter, days);</span>
+<span class="nc" id="L168">        System.out.println(&quot;Rental recorded until &quot; + rental.endTime() + &quot;.&quot;);</span>
+<span class="nc" id="L169">    }</span>
+
+    private void printItemDetail(Item item) {
+<span class="nc" id="L172">        User itemOwner = users.findById(item.ownerId()).orElseThrow(</span>
+<span class="nc" id="L173">                () -&gt; new NotFoundException(&quot;Owner not found&quot;));</span>
+<span class="nc" id="L174">        System.out.println(&quot;\n=== &quot; + item.itemName() + &quot; ===&quot;);</span>
+<span class="nc" id="L175">        System.out.println(&quot;description    &quot; + item.description());</span>
+<span class="nc" id="L176">        System.out.println(&quot;cost per day   &quot; + item.costPerDay());</span>
+<span class="nc" id="L177">        System.out.println(&quot;status         &quot; + item.status().dbValue());</span>
+<span class="nc" id="L178">        System.out.println(&quot;owner          &quot; + itemOwner.username());</span>
+<span class="nc" id="L179">        System.out.println(&quot;listed         &quot; + item.createdAt());</span>
+<span class="nc" id="L180">    }</span>
+
+    private void confirmReturn() {
+<span class="nc" id="L183">        List&lt;Rental&gt; rentals = service.activeRentals(owner.id());</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        for (int i = 0; i &lt; rentals.size(); i++) {</span>
+<span class="nc" id="L185">            Rental rental = rentals.get(i);</span>
+<span class="nc" id="L186">            Item item = items.findById(rental.itemId()).orElseThrow(</span>
+<span class="nc" id="L187">                    () -&gt; new NotFoundException(&quot;Rental item not found&quot;));</span>
+<span class="nc" id="L188">            User renter = users.findById(rental.renterId()).orElseThrow(</span>
+<span class="nc" id="L189">                    () -&gt; new NotFoundException(&quot;Renter not found&quot;));</span>
+<span class="nc" id="L190">            System.out.println((i + 1) + &quot;) &quot; + item.itemName() + &quot;  &quot; + renter.username()</span>
+<span class="nc" id="L191">                    + &quot;  due &quot; + rental.endTime());</span>
+        }
+<span class="nc bnc" id="L193" title="All 2 branches missed.">        if (rentals.isEmpty()) {</span>
+<span class="nc" id="L194">            System.out.println(&quot;There are no active rentals.&quot;);</span>
+<span class="nc" id="L195">            return;</span>
+        }
+<span class="nc" id="L197">        System.out.println(&quot;back&quot;);</span>
+<span class="nc" id="L198">        System.out.print(&quot;&gt; &quot;);</span>
+<span class="nc" id="L199">        String choice = input.nextLine().trim();</span>
+<span class="nc bnc" id="L200" title="All 2 branches missed.">        if (choice.equalsIgnoreCase(&quot;back&quot;)) {</span>
+<span class="nc" id="L201">            return;</span>
+        }
+        try {
+<span class="nc" id="L204">            int selected = Integer.parseInt(choice);</span>
+<span class="nc bnc" id="L205" title="All 4 branches missed.">            if (selected &gt;= 1 &amp;&amp; selected &lt;= rentals.size()) {</span>
+<span class="nc" id="L206">                returnDetail(rentals.get(selected - 1));</span>
+            }
+<span class="nc" id="L208">        } catch (NumberFormatException ignored) {</span>
+<span class="nc" id="L209">            System.out.println(&quot;Please choose an active rental.&quot;);</span>
+<span class="nc" id="L210">        }</span>
+<span class="nc" id="L211">    }</span>
+
+    private void returnDetail(Rental rental) {
+<span class="nc" id="L214">        Item item = items.findById(rental.itemId()).orElseThrow(</span>
+<span class="nc" id="L215">                () -&gt; new NotFoundException(&quot;Rental item not found&quot;));</span>
+<span class="nc" id="L216">        User renter = users.findById(rental.renterId()).orElseThrow(</span>
+<span class="nc" id="L217">                () -&gt; new NotFoundException(&quot;Renter not found&quot;));</span>
+<span class="nc" id="L218">        System.out.println(&quot;\n=== &quot; + item.itemName() + &quot; ===&quot;);</span>
+<span class="nc" id="L219">        System.out.println(&quot;renter   &quot; + renter.username());</span>
+<span class="nc" id="L220">        System.out.println(&quot;start    &quot; + rental.startTime());</span>
+<span class="nc" id="L221">        System.out.println(&quot;end      &quot; + rental.endTime());</span>
+<span class="nc" id="L222">        System.out.println(&quot;status   &quot; + rental.status().dbValue());</span>
+<span class="nc" id="L223">        System.out.println(&quot;1) Confirm return&quot;);</span>
+<span class="nc" id="L224">        System.out.println(&quot;2) Back to list&quot;);</span>
+<span class="nc" id="L225">        System.out.print(&quot;&gt; &quot;);</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">        if (&quot;1&quot;.equals(input.nextLine().trim())) {</span>
+<span class="nc" id="L227">            service.confirmReturn(owner.id(), rental.rentalId());</span>
+<span class="nc" id="L228">            System.out.println(&quot;Rental returned.&quot;);</span>
+        }
+<span class="nc" id="L230">    }</span>
+
+    private int readInt() {
+        try {
+<span class="fc" id="L234">            return Integer.parseInt(input.nextLine().trim());</span>
+<span class="nc" id="L235">        } catch (NumberFormatException exception) {</span>
+<span class="nc" id="L236">            throw new IllegalArgumentException(&quot;Please enter a whole number&quot;);</span>
+        }
+    }
+
+    private void printFriendlyError(RuntimeException exception) {
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        if (exception instanceof ConstraintViolationException) {</span>
+<span class="nc" id="L242">            System.out.println(&quot;That change conflicts with saved data.&quot;);</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        } else if (exception instanceof NotFoundException) {</span>
+<span class="nc" id="L244">            System.out.println(&quot;The requested record could not be found.&quot;);</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">        } else if (exception instanceof MappingException) {</span>
+<span class="nc" id="L246">            System.out.println(&quot;Saved data could not be read.&quot;);</span>
+<span class="nc bnc" id="L247" title="All 2 branches missed.">        } else if (exception instanceof DatabaseException) {</span>
+<span class="nc" id="L248">            System.out.println(&quot;The database could not complete the operation.&quot;);</span>
+        } else {
+<span class="nc" id="L250">            System.out.println(exception.getMessage());</span>
+        }
+<span class="nc" id="L252">    }</span>
+
+    private String AppBanner() {
+<span class="fc" id="L255">        return &quot;=== Rental tracker ===&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rental.repository</a> &gt; <span class="el_source">UserRepository.java</span></div><h1>UserRepository.java</h1><pre class="source lang-java linenums">package com.rental.repository;
+
+import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import com.rental.domain.User;
+import com.rental.infrastructure.Database;
+
+/** Stores and loads users and renters. */
+public class UserRepository {
+    private final Database database;
+
+<span class="fc" id="L14">    public UserRepository(Database database) {</span>
+<span class="fc" id="L15">        this.database = database;</span>
+<span class="fc" id="L16">    }</span>
+
+    /** Inserts a user and returns the saved copy with its generated id. */
+    public User insert(User user) {
+<span class="fc" id="L20">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+                &quot;INSERT INTO users(username, password) VALUES (?, ?)&quot;,
+                Statement.RETURN_GENERATED_KEYS)) {
+<span class="fc" id="L23">            statement.setString(1, user.username());</span>
+<span class="fc" id="L24">            statement.setString(2, user.password());</span>
+<span class="fc" id="L25">            statement.executeUpdate();</span>
+<span class="fc" id="L26">            try (ResultSet keys = statement.getGeneratedKeys()) {</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">                if (!keys.next()) {</span>
+<span class="nc" id="L28">                    throw new MappingException(&quot;User insert did not return an id&quot;, null);</span>
+                }
+<span class="fc" id="L30">                return findById(keys.getLong(1)).orElseThrow(</span>
+<span class="nc" id="L31">                        () -&gt; new NotFoundException(&quot;User inserted but could not be reloaded&quot;));</span>
+            }
+<span class="nc" id="L33">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
+<span class="nc" id="L34">            throw exception;</span>
+<span class="nc" id="L35">        } catch (SQLException exception) {</span>
+<span class="nc" id="L36">            throw translate(&quot;insert user&quot;, exception);</span>
+        }
+    }
+
+    /** Finds a user by id. */
+    public Optional&lt;User&gt; findById(long id) {
+<span class="fc" id="L42">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+                &quot;SELECT id, username, password, created_at FROM users WHERE id = ?&quot;)) {
+<span class="fc" id="L44">            statement.setLong(1, id);</span>
+<span class="fc" id="L45">            try (ResultSet rows = statement.executeQuery()) {</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">                return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
+            }
+<span class="nc" id="L48">        } catch (MappingException exception) {</span>
+<span class="nc" id="L49">            throw exception;</span>
+<span class="nc" id="L50">        } catch (SQLException exception) {</span>
+<span class="nc" id="L51">            throw translate(&quot;find user&quot;, exception);</span>
+        }
+    }
+
+    /** Finds a user by exact username, or returns empty. */
+    public Optional&lt;User&gt; findByUsername(String username) {
+<span class="fc" id="L57">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+                &quot;SELECT id, username, password, created_at FROM users WHERE username = ?&quot;)) {
+<span class="fc" id="L59">            statement.setString(1, username);</span>
+<span class="fc" id="L60">            try (ResultSet rows = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">                return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
+            }
+<span class="nc" id="L63">        } catch (MappingException exception) {</span>
+<span class="nc" id="L64">            throw exception;</span>
+<span class="nc" id="L65">        } catch (SQLException exception) {</span>
+<span class="nc" id="L66">            throw translate(&quot;find user&quot;, exception);</span>
+        }
+    }
+
+    /** Finds the first account. This project uses one owner account. */
+    public Optional&lt;User&gt; findFirst() {
+<span class="fc" id="L72">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+                &quot;SELECT id, username, password, created_at FROM users ORDER BY id LIMIT 1&quot;);
+<span class="fc" id="L74">             ResultSet rows = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
+<span class="nc" id="L76">        } catch (MappingException exception) {</span>
+<span class="nc" id="L77">            throw exception;</span>
+<span class="nc" id="L78">        } catch (SQLException exception) {</span>
+<span class="nc" id="L79">            throw translate(&quot;find owner&quot;, exception);</span>
+        }
+    }
+
+    /** Changes a user's username and returns the saved row. */
+    public User updateUsername(long id, String username) {
+<span class="fc" id="L85">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+                &quot;UPDATE users SET username = ? WHERE id = ?&quot;)) {
+<span class="fc" id="L87">            statement.setString(1, username);</span>
+<span class="fc" id="L88">            statement.setLong(2, id);</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">            if (statement.executeUpdate() == 0) {</span>
+<span class="nc" id="L90">                throw new NotFoundException(&quot;User not found: &quot; + id);</span>
+            }
+<span class="fc" id="L92">            return findById(id).orElseThrow(</span>
+<span class="nc" id="L93">                    () -&gt; new NotFoundException(&quot;User not found: &quot; + id));</span>
+<span class="nc" id="L94">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
+<span class="nc" id="L95">            throw exception;</span>
+<span class="nc" id="L96">        } catch (SQLException exception) {</span>
+<span class="nc" id="L97">            throw translate(&quot;update username&quot;, exception);</span>
+        }
+    }
+
+    private static User map(ResultSet rows) {
+        try {
+<span class="fc" id="L103">            String created = rows.getString(&quot;created_at&quot;);</span>
+<span class="fc" id="L104">            return new User(rows.getLong(&quot;id&quot;), rows.getString(&quot;username&quot;),</span>
+<span class="fc" id="L105">                    rows.getString(&quot;password&quot;),</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                    created == null ? null : LocalDateTime.parse(created.replace(' ', 'T')));</span>
+<span class="nc" id="L107">        } catch (SQLException | RuntimeException exception) {</span>
+<span class="nc" id="L108">            throw new MappingException(&quot;Could not map user row&quot;, exception);</span>
+        }
+    }
+
+    private static RuntimeException translate(String operation, SQLException exception) {
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="nc bnc" id="L114" title="All 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
+<span class="nc" id="L116">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
+        }
+<span class="nc" id="L118">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
