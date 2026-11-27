@@ -62,6 +62,14 @@ Validation
 - [x] Normal AND edge cases covered
 - [x] Tests isolated (each builds own data; pass in any order)
 
+### Coverage snapshot
+The current JaCoCo report measures **75% instruction coverage** and **59% branch
+coverage**. It is below the 100% target. The legacy `AppConfigurationRepository`
+is retained for compatibility but is not used by the current multi-user flow;
+application startup wiring, repository mapping/error paths, and some menu
+control paths also remain untested. These gaps are visible in
+[`docs/coverage/index.html`](coverage/index.html).
+
 ## Features (demo-ready)
 - [x] App prompts for login or registration at each launch
 - [x] Registration stores a salted password hash, not the plaintext password

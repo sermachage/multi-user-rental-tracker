@@ -5,149 +5,155 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.rental.domain.Rental;
 import com.rental.domain.RentalStatus;
 import com.rental.infrastructure.Database;
+import com.rental.infrastructure.StructuredLogger;
 
 /** Stores rental history and active rentals. */
 public class RentalRepository {
     private final Database database;
 
-<span class="fc" id="L18">    public RentalRepository(Database database) {</span>
-<span class="fc" id="L19">        this.database = database;</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L20">    public RentalRepository(Database database) {</span>
+<span class="fc" id="L21">        this.database = database;</span>
+<span class="fc" id="L22">    }</span>
 
     /** Inserts a rental and reloads it. */
     public Rental insert(Rental rental) {
-<span class="fc" id="L24">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
+<span class="fc" id="L26">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
                 INSERT INTO rentals(item_id, renter_id, start_time, end_time, returned_at, status)
                 VALUES (?, ?, ?, ?, ?, ?)&quot;&quot;&quot;, Statement.RETURN_GENERATED_KEYS)) {
-<span class="fc" id="L27">            statement.setLong(1, rental.itemId());</span>
-<span class="fc" id="L28">            statement.setLong(2, rental.renterId());</span>
-<span class="fc" id="L29">            statement.setString(3, rental.startTime().toString());</span>
-<span class="fc" id="L30">            statement.setString(4, rental.endTime().toString());</span>
-<span class="pc bpc" id="L31" title="1 of 2 branches missed.">            if (rental.returnedAt() == null) {</span>
-<span class="fc" id="L32">                statement.setNull(5, Types.VARCHAR);</span>
+<span class="fc" id="L29">            statement.setLong(1, rental.itemId());</span>
+<span class="fc" id="L30">            statement.setLong(2, rental.renterId());</span>
+<span class="fc" id="L31">            statement.setString(3, rental.startTime().toString());</span>
+<span class="fc" id="L32">            statement.setString(4, rental.endTime().toString());</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">            if (rental.returnedAt() == null) {</span>
+<span class="fc" id="L34">                statement.setNull(5, Types.VARCHAR);</span>
             } else {
-<span class="nc" id="L34">                statement.setString(5, rental.returnedAt().toString());</span>
+<span class="nc" id="L36">                statement.setString(5, rental.returnedAt().toString());</span>
             }
-<span class="fc" id="L36">            statement.setString(6, rental.status().dbValue());</span>
-<span class="fc" id="L37">            statement.executeUpdate();</span>
-<span class="fc" id="L38">            try (ResultSet keys = statement.getGeneratedKeys()) {</span>
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">                if (!keys.next()) {</span>
-<span class="nc" id="L40">                    throw new MappingException(&quot;Rental insert did not return an id&quot;, null);</span>
+<span class="fc" id="L38">            statement.setString(6, rental.status().dbValue());</span>
+<span class="fc" id="L39">            statement.executeUpdate();</span>
+<span class="fc" id="L40">            try (ResultSet keys = statement.getGeneratedKeys()) {</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">                if (!keys.next()) {</span>
+<span class="nc" id="L42">                    throw new MappingException(&quot;Rental insert did not return an id&quot;, null);</span>
                 }
-<span class="fc" id="L42">                return findById(keys.getLong(1)).orElseThrow(</span>
-<span class="nc" id="L43">                        () -&gt; new NotFoundException(&quot;Rental inserted but could not be reloaded&quot;));</span>
+<span class="fc" id="L44">                return findById(keys.getLong(1)).orElseThrow(</span>
+<span class="nc" id="L45">                        () -&gt; new NotFoundException(&quot;Rental inserted but could not be reloaded&quot;));</span>
             }
-<span class="nc" id="L45">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
-<span class="nc" id="L46">            throw exception;</span>
-<span class="nc" id="L47">        } catch (SQLException exception) {</span>
-<span class="nc" id="L48">            throw translate(&quot;insert rental&quot;, exception);</span>
+<span class="nc" id="L47">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
+<span class="nc" id="L48">            throw exception;</span>
+<span class="nc" id="L49">        } catch (SQLException exception) {</span>
+<span class="nc" id="L50">            throw translate(&quot;insert rental&quot;, exception);</span>
         }
     }
 
     /** Updates a rental to closed. */
     public Rental update(Rental rental) {
-<span class="fc" id="L54">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
+<span class="fc" id="L56">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
                 UPDATE rentals SET returned_at = ?, status = ?
                 WHERE rental_id = ?&quot;&quot;&quot;)) {
-<span class="fc" id="L57">            statement.setString(1, rental.returnedAt().toString());</span>
-<span class="fc" id="L58">            statement.setString(2, rental.status().dbValue());</span>
-<span class="fc" id="L59">            statement.setLong(3, rental.rentalId());</span>
-<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (statement.executeUpdate() == 0) {</span>
-<span class="nc" id="L61">                throw new NotFoundException(&quot;Rental not found: &quot; + rental.rentalId());</span>
+<span class="fc" id="L59">            statement.setString(1, rental.returnedAt().toString());</span>
+<span class="fc" id="L60">            statement.setString(2, rental.status().dbValue());</span>
+<span class="fc" id="L61">            statement.setLong(3, rental.rentalId());</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            if (statement.executeUpdate() == 0) {</span>
+<span class="nc" id="L63">                throw new NotFoundException(&quot;Rental not found: &quot; + rental.rentalId());</span>
             }
-<span class="fc" id="L63">            return rental;</span>
-<span class="nc" id="L64">        } catch (ConstraintViolationException | NotFoundException exception) {</span>
-<span class="nc" id="L65">            throw exception;</span>
-<span class="nc" id="L66">        } catch (SQLException exception) {</span>
-<span class="nc" id="L67">            throw translate(&quot;update rental&quot;, exception);</span>
+<span class="fc" id="L65">            return rental;</span>
+<span class="nc" id="L66">        } catch (ConstraintViolationException | NotFoundException exception) {</span>
+<span class="nc" id="L67">            throw exception;</span>
+<span class="nc" id="L68">        } catch (SQLException exception) {</span>
+<span class="nc" id="L69">            throw translate(&quot;update rental&quot;, exception);</span>
         }
     }
 
     /** Finds a rental by id. */
     public Optional&lt;Rental&gt; findById(long id) {
-<span class="fc" id="L73">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+<span class="fc" id="L75">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
                 &quot;SELECT * FROM rentals WHERE rental_id = ?&quot;)) {
-<span class="fc" id="L75">            statement.setLong(1, id);</span>
-<span class="fc" id="L76">            try (ResultSet rows = statement.executeQuery()) {</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">                return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
+<span class="fc" id="L77">            statement.setLong(1, id);</span>
+<span class="fc" id="L78">            try (ResultSet rows = statement.executeQuery()) {</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">                return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
             }
-<span class="nc" id="L79">        } catch (MappingException exception) {</span>
-<span class="nc" id="L80">            throw exception;</span>
-<span class="nc" id="L81">        } catch (SQLException exception) {</span>
-<span class="nc" id="L82">            throw translate(&quot;find rental&quot;, exception);</span>
+<span class="nc" id="L81">        } catch (MappingException exception) {</span>
+<span class="nc" id="L82">            throw exception;</span>
+<span class="nc" id="L83">        } catch (SQLException exception) {</span>
+<span class="nc" id="L84">            throw translate(&quot;find rental&quot;, exception);</span>
         }
     }
 
     /** Finds active rentals for an owner's items, sorted by due date. */
     public List&lt;Rental&gt; findActiveByOwner(long ownerId) {
-<span class="nc" id="L88">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L89">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
+<span class="fc" id="L90">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L91">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
                 SELECT r.* FROM rentals r
                 JOIN listed_items i ON i.item_id = r.item_id
                 WHERE i.owner_id = ? AND r.status = 'active'
                 ORDER BY r.end_time, r.rental_id&quot;&quot;&quot;)) {
-<span class="nc" id="L94">            statement.setLong(1, ownerId);</span>
-<span class="nc" id="L95">            try (ResultSet rows = statement.executeQuery()) {</span>
-<span class="nc bnc" id="L96" title="All 2 branches missed.">                while (rows.next()) {</span>
-<span class="nc" id="L97">                    rentals.add(map(rows));</span>
+<span class="fc" id="L96">            statement.setLong(1, ownerId);</span>
+<span class="fc" id="L97">            try (ResultSet rows = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                while (rows.next()) {</span>
+<span class="fc" id="L99">                    rentals.add(map(rows));</span>
                 }
             }
-<span class="nc" id="L100">            return rentals;</span>
-<span class="nc" id="L101">        } catch (MappingException exception) {</span>
-<span class="nc" id="L102">            throw exception;</span>
-<span class="nc" id="L103">        } catch (SQLException exception) {</span>
-<span class="nc" id="L104">            throw translate(&quot;query active rentals&quot;, exception);</span>
+<span class="fc" id="L102">            return rentals;</span>
+<span class="nc" id="L103">        } catch (MappingException exception) {</span>
+<span class="nc" id="L104">            throw exception;</span>
+<span class="nc" id="L105">        } catch (SQLException exception) {</span>
+<span class="nc" id="L106">            throw translate(&quot;query active rentals&quot;, exception);</span>
         }
     }
 
     /** Returns true if an item has an active rental. */
     public boolean hasActiveRental(long itemId) {
-<span class="fc" id="L110">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
+<span class="fc" id="L112">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
                 SELECT 1 FROM rentals
                 WHERE item_id = ? AND status = 'active'
                 LIMIT 1&quot;&quot;&quot;)) {
-<span class="fc" id="L114">            statement.setLong(1, itemId);</span>
-<span class="fc" id="L115">            try (ResultSet rows = statement.executeQuery()) {</span>
-<span class="fc" id="L116">                return rows.next();</span>
+<span class="fc" id="L116">            statement.setLong(1, itemId);</span>
+<span class="fc" id="L117">            try (ResultSet rows = statement.executeQuery()) {</span>
+<span class="fc" id="L118">                return rows.next();</span>
             }
-<span class="nc" id="L118">        } catch (SQLException exception) {</span>
-<span class="nc" id="L119">            throw translate(&quot;check active rental&quot;, exception);</span>
+<span class="nc" id="L120">        } catch (SQLException exception) {</span>
+<span class="nc" id="L121">            throw translate(&quot;check active rental&quot;, exception);</span>
         }
     }
 
     private static Rental map(ResultSet rows) {
         try {
-<span class="fc" id="L125">            String returned = rows.getString(&quot;returned_at&quot;);</span>
-<span class="fc" id="L126">            return new Rental(rows.getLong(&quot;rental_id&quot;), rows.getLong(&quot;item_id&quot;),</span>
-<span class="fc" id="L127">                    rows.getLong(&quot;renter_id&quot;),</span>
-<span class="fc" id="L128">                    parseRequired(rows.getString(&quot;start_time&quot;), &quot;start_time&quot;),</span>
-<span class="fc" id="L129">                    parseRequired(rows.getString(&quot;end_time&quot;), &quot;end_time&quot;),</span>
-<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                    returned == null ? null : LocalDateTime.parse(returned),</span>
-<span class="fc" id="L131">                    RentalStatus.fromDbValue(rows.getString(&quot;status&quot;)));</span>
-<span class="nc" id="L132">        } catch (SQLException | DateTimeParseException | IllegalArgumentException exception) {</span>
-<span class="nc" id="L133">            throw new MappingException(&quot;Could not map rental row&quot;, exception);</span>
+<span class="fc" id="L127">            String returned = rows.getString(&quot;returned_at&quot;);</span>
+<span class="fc" id="L128">            return new Rental(rows.getLong(&quot;rental_id&quot;), rows.getLong(&quot;item_id&quot;),</span>
+<span class="fc" id="L129">                    rows.getLong(&quot;renter_id&quot;),</span>
+<span class="fc" id="L130">                    parseRequired(rows.getString(&quot;start_time&quot;), &quot;start_time&quot;),</span>
+<span class="fc" id="L131">                    parseRequired(rows.getString(&quot;end_time&quot;), &quot;end_time&quot;),</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">                    returned == null ? null : LocalDateTime.parse(returned),</span>
+<span class="fc" id="L133">                    RentalStatus.fromDbValue(rows.getString(&quot;status&quot;)));</span>
+<span class="nc" id="L134">        } catch (SQLException | DateTimeParseException | IllegalArgumentException exception) {</span>
+<span class="nc" id="L135">            throw new MappingException(&quot;Could not map rental row&quot;, exception);</span>
         }
     }
 
     private static LocalDateTime parseRequired(String text, String column) {
-<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (text == null) {</span>
-<span class="nc" id="L139">            throw new MappingException(&quot;Unexpected NULL in &quot; + column, null);</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (text == null) {</span>
+<span class="nc" id="L141">            throw new MappingException(&quot;Unexpected NULL in &quot; + column, null);</span>
         }
-<span class="fc" id="L141">        return LocalDateTime.parse(text);</span>
+<span class="fc" id="L143">        return LocalDateTime.parse(text);</span>
     }
 
     private static RuntimeException translate(String operation, SQLException exception) {
-<span class="nc bnc" id="L145" title="All 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
-<span class="nc bnc" id="L146" title="All 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
-<span class="nc bnc" id="L147" title="All 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
-<span class="nc" id="L148">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="nc bnc" id="L148" title="All 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
+<span class="nc" id="L150">            StructuredLogger.application().log(StructuredLogger.Level.WARN, &quot;db.query.failed&quot;,</span>
+<span class="nc" id="L151">                    Map.of(&quot;op&quot;, operation, &quot;error&quot;, &quot;constraint_violation&quot;));</span>
+<span class="nc" id="L152">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
         }
-<span class="nc" id="L150">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
+<span class="nc" id="L154">        StructuredLogger.application().log(StructuredLogger.Level.ERROR, &quot;db.query.failed&quot;,</span>
+<span class="nc" id="L155">                Map.of(&quot;op&quot;, operation, &quot;error&quot;, &quot;database_failure&quot;));</span>
+<span class="nc" id="L156">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

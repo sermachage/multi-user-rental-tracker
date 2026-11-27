@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StructuredLogger.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rental.infrastructure</a> &gt; <span class="el_source">StructuredLogger.java</span></div><h1>StructuredLogger.java</h1><pre class="source lang-java linenums">package com.rental.infrastructure;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Instant;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** Appends timestamped, single-line structured events to the shared application log. */
+public final class StructuredLogger {
+<span class="fc" id="L13">    private static final StructuredLogger APPLICATION = new StructuredLogger(Path.of(&quot;data&quot;, &quot;app.log&quot;));</span>
+
+    /** Severity carried by each event. */
+<span class="fc" id="L16">    public enum Level {</span>
+<span class="fc" id="L17">        INFO,</span>
+<span class="fc" id="L18">        WARN,</span>
+<span class="fc" id="L19">        ERROR</span>
+    }
+
+    private final Path logPath;
+
+    /** Creates a logger that appends entries to the specified file. */
+<span class="fc" id="L25">    public StructuredLogger(Path logPath) {</span>
+<span class="fc" id="L26">        this.logPath = logPath;</span>
+<span class="fc" id="L27">    }</span>
+
+    /** Returns the process-wide logger used by application layers. */
+    public static StructuredLogger application() {
+<span class="fc" id="L31">        return APPLICATION;</span>
+    }
+
+    /** Writes a structured event and its context fields. */
+    public synchronized void log(Level level, String event, Map&lt;String, ?&gt; fields) {
+<span class="pc bpc" id="L36" title="4 of 8 branches missed.">        if (level == null || event == null || !event.matches(&quot;[a-z][a-z0-9_.-]*&quot;) || fields == null) {</span>
+<span class="nc" id="L37">            throw new IllegalArgumentException(&quot;Invalid structured log entry&quot;);</span>
+        }
+
+<span class="fc" id="L40">        StringBuilder line = new StringBuilder()</span>
+<span class="fc" id="L41">                .append(Instant.now())</span>
+<span class="fc" id="L42">                .append(&quot; | &quot;)</span>
+<span class="fc" id="L43">                .append(String.format(&quot;%-5s&quot;, level.name()))</span>
+<span class="fc" id="L44">                .append(&quot; | &quot;)</span>
+<span class="fc" id="L45">                .append(event);</span>
+<span class="fc" id="L46">        new TreeMap&lt;&gt;(fields).forEach((key, value) -&gt; {</span>
+<span class="pc bpc" id="L47" title="2 of 4 branches missed.">            if (key == null || !key.matches(&quot;[a-z][a-z0-9_]*&quot;)) {</span>
+<span class="nc" id="L48">                throw new IllegalArgumentException(&quot;Invalid structured log field&quot;);</span>
+            }
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            String safeValue = isSensitiveKey(key) ? &quot;[REDACTED]&quot; : escape(String.valueOf(value));</span>
+<span class="fc" id="L51">            line.append(&quot; | &quot;).append(key).append('=').append(safeValue);</span>
+<span class="fc" id="L52">        });</span>
+<span class="fc" id="L53">        line.append(System.lineSeparator());</span>
+
+        try {
+<span class="fc" id="L56">            Path parent = logPath.getParent();</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">            if (parent != null) {</span>
+<span class="fc" id="L58">                Files.createDirectories(parent);</span>
+            }
+<span class="fc" id="L60">            Files.writeString(logPath, line, StandardOpenOption.CREATE, StandardOpenOption.APPEND);</span>
+<span class="fc" id="L61">        } catch (IOException exception) {</span>
+<span class="fc" id="L62">            throw new IllegalStateException(&quot;Could not write structured log&quot;, exception);</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc" id="L64">    }</span>
+
+    private static boolean isSensitiveKey(String key) {
+<span class="fc" id="L67">        String normalized = key.toLowerCase();</span>
+<span class="pc bpc" id="L68" title="1 of 4 branches missed.">        return normalized.contains(&quot;password&quot;) || normalized.contains(&quot;credential&quot;)</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                || normalized.contains(&quot;secret&quot;);</span>
+    }
+
+    private static String escape(String value) {
+<span class="fc" id="L73">        return value.replace(&quot;%&quot;, &quot;%25&quot;)</span>
+<span class="fc" id="L74">                .replace(&quot;|&quot;, &quot;%7C&quot;)</span>
+<span class="fc" id="L75">                .replace(&quot;\r&quot;, &quot;%0D&quot;)</span>
+<span class="fc" id="L76">                .replace(&quot;\n&quot;, &quot;%0A&quot;)</span>
+<span class="fc" id="L77">                .replace(&quot; &quot;, &quot;%20&quot;)</span>
+<span class="fc" id="L78">                .replace(&quot;\t&quot;, &quot;%09&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

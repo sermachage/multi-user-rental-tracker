@@ -3,53 +3,61 @@
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Map;
 import java.util.Optional;
 
 import com.rental.infrastructure.Database;
+import com.rental.infrastructure.StructuredLogger;
 
 /** Persists the owner account selected during first-run setup. */
 public class AppConfigurationRepository {
     private final Database database;
 
-<span class="fc" id="L14">    public AppConfigurationRepository(Database database) {</span>
-<span class="fc" id="L15">        this.database = database;</span>
-<span class="fc" id="L16">    }</span>
+<span class="nc" id="L16">    public AppConfigurationRepository(Database database) {</span>
+<span class="nc" id="L17">        this.database = database;</span>
+<span class="nc" id="L18">    }</span>
 
     /** Returns the configured owner id, or empty before first-run setup. */
     public Optional&lt;Long&gt; findOwnerId() {
-<span class="fc" id="L20">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+<span class="nc" id="L22">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
                 &quot;SELECT owner_id FROM app_configuration WHERE singleton_id = 1&quot;);
-<span class="fc" id="L22">             ResultSet rows = statement.executeQuery()) {</span>
-<span class="fc bfc" id="L23" title="All 2 branches covered.">            if (!rows.next()) {</span>
-<span class="fc" id="L24">                return Optional.empty();</span>
+<span class="nc" id="L24">             ResultSet rows = statement.executeQuery()) {</span>
+<span class="nc bnc" id="L25" title="All 2 branches missed.">            if (!rows.next()) {</span>
+<span class="nc" id="L26">                return Optional.empty();</span>
             }
-<span class="fc" id="L26">            long ownerId = rows.getLong(&quot;owner_id&quot;);</span>
-<span class="pc bpc" id="L27" title="1 of 2 branches missed.">            if (rows.wasNull()) {</span>
-<span class="nc" id="L28">                throw new MappingException(&quot;Configured owner id is NULL&quot;, null);</span>
+<span class="nc" id="L28">            long ownerId = rows.getLong(&quot;owner_id&quot;);</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">            if (rows.wasNull()) {</span>
+<span class="nc" id="L30">                throw new MappingException(&quot;Configured owner id is NULL&quot;, null);</span>
             }
-<span class="fc" id="L30">            return Optional.of(ownerId);</span>
-<span class="pc bpc" id="L31" title="2 of 4 branches missed.">        } catch (MappingException exception) {</span>
-<span class="nc" id="L32">            throw exception;</span>
-<span class="nc" id="L33">        } catch (SQLException exception) {</span>
-<span class="nc" id="L34">            throw new DatabaseException(&quot;Could not load application configuration&quot;, exception);</span>
+<span class="nc" id="L32">            return Optional.of(ownerId);</span>
+<span class="nc bnc" id="L33" title="All 4 branches missed.">        } catch (MappingException exception) {</span>
+<span class="nc" id="L34">            throw exception;</span>
+<span class="nc" id="L35">        } catch (SQLException exception) {</span>
+<span class="nc" id="L36">            StructuredLogger.application().log(StructuredLogger.Level.ERROR, &quot;db.query.failed&quot;,</span>
+<span class="nc" id="L37">                    Map.of(&quot;op&quot;, &quot;load application configuration&quot;, &quot;error&quot;, &quot;database_failure&quot;));</span>
+<span class="nc" id="L38">            throw new DatabaseException(&quot;Could not load application configuration&quot;, exception);</span>
         }
     }
 
     /** Saves or replaces the configured owner id. */
     public void saveOwnerId(long ownerId) {
-<span class="fc" id="L40">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
+<span class="nc" id="L44">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
                 INSERT INTO app_configuration(singleton_id, owner_id) VALUES (1, ?)
                 ON CONFLICT(singleton_id) DO UPDATE SET owner_id = excluded.owner_id&quot;&quot;&quot;)) {
-<span class="fc" id="L43">            statement.setLong(1, ownerId);</span>
-<span class="fc" id="L44">            statement.executeUpdate();</span>
-<span class="nc" id="L45">        } catch (SQLException exception) {</span>
-<span class="nc bnc" id="L46" title="All 2 branches missed.">            String message = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
-<span class="nc bnc" id="L47" title="All 4 branches missed.">            if (message.contains(&quot;constraint&quot;) || message.contains(&quot;foreign key&quot;)) {</span>
-<span class="nc" id="L48">                throw new ConstraintViolationException(</span>
+<span class="nc" id="L47">            statement.setLong(1, ownerId);</span>
+<span class="nc" id="L48">            statement.executeUpdate();</span>
+<span class="nc" id="L49">        } catch (SQLException exception) {</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">            String message = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="nc bnc" id="L51" title="All 4 branches missed.">            if (message.contains(&quot;constraint&quot;) || message.contains(&quot;foreign key&quot;)) {</span>
+<span class="nc" id="L52">                StructuredLogger.application().log(StructuredLogger.Level.WARN, &quot;db.query.failed&quot;,</span>
+<span class="nc" id="L53">                        Map.of(&quot;op&quot;, &quot;save application configuration&quot;, &quot;error&quot;, &quot;constraint_violation&quot;));</span>
+<span class="nc" id="L54">                throw new ConstraintViolationException(</span>
                         &quot;Could not save configured owner&quot;, exception);
             }
-<span class="nc" id="L51">            throw new DatabaseException(&quot;Could not save application configuration&quot;, exception);</span>
-<span class="fc" id="L52">        }</span>
-<span class="fc" id="L53">    }</span>
+<span class="nc" id="L57">            StructuredLogger.application().log(StructuredLogger.Level.ERROR, &quot;db.query.failed&quot;,</span>
+<span class="nc" id="L58">                    Map.of(&quot;op&quot;, &quot;save application configuration&quot;, &quot;error&quot;, &quot;database_failure&quot;));</span>
+<span class="nc" id="L59">            throw new DatabaseException(&quot;Could not save application configuration&quot;, exception);</span>
+<span class="nc" id="L60">        }</span>
+<span class="nc" id="L61">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

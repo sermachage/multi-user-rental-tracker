@@ -19,14 +19,30 @@ import java.time.LocalDateTime;
 <span class="fc" id="L19">public record Item(Long itemId, Long ownerId, String itemName, String description,</span>
                    int costPerDay, ItemStatus status, LocalDateTime createdAt) {
 
+    /** Validates all listing fields before an item is inserted. */
+    public static void validateListing(Long ownerId, String itemName, String description, int costPerDay) {
+<span class="fc bfc" id="L24" title="All 4 branches covered.">        if (ownerId == null || ownerId &lt;= 0) {</span>
+<span class="fc" id="L25">            throw new IllegalArgumentException(&quot;owner id must be positive&quot;);</span>
+        }
+<span class="pc bpc" id="L27" title="1 of 4 branches missed.">        if (itemName == null || itemName.isBlank()) {</span>
+<span class="fc" id="L28">            throw new IllegalArgumentException(&quot;item name cannot be empty&quot;);</span>
+        }
+<span class="pc bpc" id="L30" title="1 of 4 branches missed.">        if (description == null || description.isBlank()) {</span>
+<span class="fc" id="L31">            throw new IllegalArgumentException(&quot;description cannot be empty&quot;);</span>
+        }
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (costPerDay &lt; 0) {</span>
+<span class="fc" id="L34">            throw new IllegalArgumentException(&quot;cost per day cannot be negative&quot;);</span>
+        }
+<span class="fc" id="L36">    }</span>
+
     /** Factory for a new, unsaved listing. Every new listing starts as AVAILABLE. */
     public static Item newListing(Long ownerId, String itemName, String description, int costPerDay) {
-<span class="fc" id="L24">        return new Item(null, ownerId, itemName, description, costPerDay, ItemStatus.AVAILABLE, null);</span>
+<span class="fc" id="L40">        return new Item(null, ownerId, itemName, description, costPerDay, ItemStatus.AVAILABLE, null);</span>
     }
 
     /** @return a copy of this item with a different status (original is untouched) */
     public Item withStatus(ItemStatus newStatus) {
-<span class="fc" id="L29">        return new Item(itemId, ownerId, itemName, description, costPerDay, newStatus, createdAt);</span>
+<span class="fc" id="L45">        return new Item(itemId, ownerId, itemName, description, costPerDay, newStatus, createdAt);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
