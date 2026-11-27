@@ -11,8 +11,9 @@ before the final review.
 - [x] ER diagram of the 3 domain tables and owner-setup configuration table (columns, constraints, relationships) in `docs/er-diagram.md`
 - [x] Dockerfile builds the app and declares `/app/data` as a persistent volume
 - [ ] Docker image build and restart persistence verified (Docker unavailable in the implementation environment)
-- [ ] Git history shows teamwork through branches merged via reviewed PRs (requires review on the shared remote)
-  - [ ] Changes merged via reviewed PRs; existing local commits/branches are not a substitute for review
+- [ ] Git history shows changes merged through reviewed PRs (review approval is not verified from local history)
+  - [x] Feature branches merged via PRs #1, #2, #6, #7, and #8
+  - [ ] PR review approvals confirmed (Gitea review API access returned 403)
   - [x] Small, focused commits
   - [x] Clear commit messages (see CONTRIBUTING.md)
 
