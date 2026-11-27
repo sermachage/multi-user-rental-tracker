@@ -1,8 +1,10 @@
 package com.rental.service;
 
+import java.util.Map;
 import java.util.Optional;
 
 import com.rental.domain.User;
+import com.rental.infrastructure.StructuredLogger;
 import com.rental.repository.ConstraintViolationException;
 import com.rental.repository.UserRepository;
 
@@ -24,15 +26,24 @@ public class AuthService {
             normalizedUsername = User.validateUsername(username);
             User.validatePassword(password);
         } catch (IllegalArgumentException exception) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "validation.failed",
+                    Map.of("entity", "User", "reason", exception.getMessage()));
             throw new AuthenticationException(exception.getMessage(), exception);
         }
         if (users.findByUsername(normalizedUsername).isPresent()) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "operation.rejected",
+                    Map.of("op", "user.register", "reason", "username_taken"));
             throw new AuthenticationException("That username is already taken.");
         }
 
         try {
-            return users.insert(User.newUser(normalizedUsername, passwordHasher.hash(password)));
+            User registered = users.insert(User.newUser(normalizedUsername, passwordHasher.hash(password)));
+            StructuredLogger.application().log(StructuredLogger.Level.INFO, "user.registered",
+                    Map.of("user_id", registered.id()));
+            return registered;
         } catch (ConstraintViolationException exception) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "operation.rejected",
+                    Map.of("op", "user.register", "reason", "constraint_violation"));
             throw new AuthenticationException("That username is already taken.", exception);
         }
     }
@@ -45,12 +56,16 @@ public class AuthService {
 
         Optional<User> user = users.findByUsername(username.trim());
         if (user.isPresent() && passwordHasher.matches(password, user.get().password())) {
+            StructuredLogger.application().log(StructuredLogger.Level.INFO, "auth.login.succeeded",
+                    Map.of("user_id", user.get().id()));
             return user.get();
         }
         throw invalidCredentials();
     }
 
     private static AuthenticationException invalidCredentials() {
+        StructuredLogger.application().log(StructuredLogger.Level.WARN, "auth.login.failed",
+                Map.of("reason", "invalid_credentials"));
         return new AuthenticationException("Invalid username or password.");
     }
 }

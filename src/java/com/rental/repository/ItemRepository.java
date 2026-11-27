@@ -4,11 +4,13 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.rental.domain.Item;
 import com.rental.domain.ItemStatus;
 import com.rental.infrastructure.Database;
+import com.rental.infrastructure.StructuredLogger;
 
 /** Stores and queries listed items. */
 public class ItemRepository {
@@ -134,8 +136,12 @@ public class ItemRepository {
         String text = exception.getMessage() == null ? "" : exception.getMessage().toLowerCase();
         if (text.contains("unique") || text.contains("not null") || text.contains("check")
                 || text.contains("foreign key")) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "db.query.failed",
+                    Map.of("op", operation, "error", "constraint_violation"));
             return new ConstraintViolationException("Constraint violation while trying to " + operation, exception);
         }
+        StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.query.failed",
+                Map.of("op", operation, "error", "database_failure"));
         return new DatabaseException("Database failure while trying to " + operation, exception);
     }
 }
