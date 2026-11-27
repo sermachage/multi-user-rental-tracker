@@ -17,18 +17,34 @@ import java.time.LocalDateTime;
 <span class="fc" id="L17">public record Rental(Long rentalId, Long itemId, Long renterId, LocalDateTime startTime,</span>
                      LocalDateTime endTime, LocalDateTime returnedAt, RentalStatus status) {
 
+    /** Validates the references and duration before a new rental is inserted. */
+    public static void validateNewRental(Long itemId, Long renterId, LocalDateTime start, int days) {
+<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (itemId == null || itemId &lt;= 0) {</span>
+<span class="fc" id="L23">            throw new IllegalArgumentException(&quot;item id must be positive&quot;);</span>
+        }
+<span class="fc bfc" id="L25" title="All 4 branches covered.">        if (renterId == null || renterId &lt;= 0) {</span>
+<span class="fc" id="L26">            throw new IllegalArgumentException(&quot;renter id must be positive&quot;);</span>
+        }
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (start == null) {</span>
+<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;rental start time is required&quot;);</span>
+        }
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (days &lt; 1) {</span>
+<span class="fc" id="L32">            throw new IllegalArgumentException(&quot;rental duration must be at least 1 day&quot;);</span>
+        }
+<span class="fc" id="L34">    }</span>
+
     /**
      * Factory for a new active rental. The end time is computed here from the duration, so
      * &quot;end = start + days&quot; is defined in exactly one place.
      */
     public static Rental newRental(Long itemId, Long renterId, LocalDateTime start, int days) {
-<span class="fc" id="L25">        return new Rental(null, itemId, renterId, start, start.plusDays(days), null, RentalStatus.ACTIVE);</span>
+<span class="fc" id="L41">        return new Rental(null, itemId, renterId, start, start.plusDays(days), null, RentalStatus.ACTIVE);</span>
     }
 
     /** @return a copy marked CLOSED with the given return timestamp */
     public Rental closedAt(LocalDateTime returnTime) {
-<span class="fc" id="L30">        return new Rental(rentalId, itemId, renterId, startTime, endTime, returnTime,</span>
-<span class="fc" id="L31">                status.transitionTo(RentalStatus.CLOSED));</span>
+<span class="fc" id="L46">        return new Rental(rentalId, itemId, renterId, startTime, endTime, returnTime,</span>
+<span class="fc" id="L47">                status.transitionTo(RentalStatus.CLOSED));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
