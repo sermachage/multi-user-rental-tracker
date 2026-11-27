@@ -21,7 +21,13 @@ The command compiles the application, runs the test suite against temporary SQLi
 mvn -q compile exec:java
 ```
 
-The application opens `data/app.db` and creates the database schema if needed. Each launch prompts users to log in or register. Registration stores a salted PBKDF2-HMAC-SHA-256 password hash; login verifies the entered password against that hash. Exiting clears the in-memory login session. Legacy seeded accounts without a password hash cannot log in; register a new username to use the current authentication flow.
+The application opens `data/app.db` and creates the database schema if needed. Each launch prompts users to log in or register. Registration stores a salted PBKDF2-HMAC-SHA-256 password hash; login verifies the entered password against that hash. Exiting clears the in-memory login session.
+
+The checked-in seed database contains three demo accounts: `owner-a`, `owner-b`,
+and `renter`. For local demonstrations only, all three use the password
+`rental-demo-2026`; each account's database value is a separately salted
+PBKDF2 hash. The two owners have three available listings each. Replace these
+demo credentials before using the database outside a local demonstration.
 
 ## Run with Docker
 

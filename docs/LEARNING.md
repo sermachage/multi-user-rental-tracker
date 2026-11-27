@@ -120,8 +120,9 @@ or log in, then use the existing rental menu. Exiting clears the current user fr
 | **Pbkdf2PasswordHasher** | The infrastructure implementation: it uses a random salt and PBKDF2-HMAC-SHA-256 to save a password hash. |
 | **AuthenticationException** | A readable registration or login failure that does not expose database details. |
 
-The database stores the hash, never the entered password. Old seeded users that have no password hash
-cannot sign in; they remain legacy data until a later seed-data update.
+The database stores the hash, never the entered password. The checked-in demo seed now includes
+`owner-a`, `owner-b`, and `renter`; each has a separate salted hash for the documented demo
+password. These credentials are for local demonstration only.
 
 ---
 
