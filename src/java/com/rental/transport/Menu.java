@@ -5,6 +5,8 @@ import java.util.Scanner;
 
 import com.rental.domain.*;
 import com.rental.repository.*;
+import com.rental.service.AuthService;
+import com.rental.service.AuthenticationException;
 import com.rental.service.RentalService;
 
 /** Interactive command-line transport for the rental tracker. */
@@ -12,18 +14,22 @@ public class Menu {
     private static final int PAGE_SIZE = 5;
 
     private final RentalService service;
+    private final AuthService auth;
     private final UserRepository users;
     private final ItemRepository items;
     private final Scanner input;
-    private User owner;
+    private User currentUser;
 
-    public Menu(RentalService service, UserRepository users, ItemRepository items) {
-        this(service, users, items, new Scanner(System.in));
+    /** Creates the interactive menu using the process console. */
+    public Menu(RentalService service, AuthService auth, UserRepository users, ItemRepository items) {
+        this(service, auth, users, items, new Scanner(System.in));
     }
 
     /** Creates the menu with an input source, allowing the console flow to be tested. */
-    public Menu(RentalService service, UserRepository users, ItemRepository items, Scanner input) {
+    public Menu(RentalService service, AuthService auth, UserRepository users,
+                ItemRepository items, Scanner input) {
         this.service = service;
+        this.auth = auth;
         this.users = users;
         this.items = items;
         this.input = input;
@@ -31,8 +37,8 @@ public class Menu {
 
     /** Runs the main menu until the user chooses Exit. */
     public void run() {
-        owner = service.findOwner().orElseGet(this::createOwner);
-        System.out.println("Welcome, " + owner.username() + ".");
+        currentUser = authenticate();
+        System.out.println("Welcome, " + currentUser.username() + ".");
         System.out.println(AppBanner());
         boolean running = true;
         while (running) {
@@ -42,7 +48,7 @@ public class Menu {
                 switch (choice) {
                     case "1" -> listItem();
                     case "2" -> inventory();
-                    case "3" -> recordRental();
+                    case "3" -> browseListings();
                     case "4" -> confirmReturn();
                     case "5", "0" -> running = false;
                     default -> System.out.println("Please choose an option from the menu.");
@@ -51,19 +57,55 @@ public class Menu {
                 printFriendlyError(exception);
             }
         }
+        currentUser = null;
         System.out.println("Goodbye.");
     }
 
-    private User createOwner() {
-        System.out.print("Choose a username: ");
-        return service.loadOwner(input.nextLine());
+    private User authenticate() {
+        while (true) {
+            System.out.println(AppBanner());
+            System.out.println("Do you have an account?");
+            System.out.println("1) Log in");
+            System.out.println("2) Register");
+            System.out.print("> ");
+            String choice = input.nextLine().trim();
+            try {
+                switch (choice) {
+                    case "1" -> {
+                        return login();
+                    }
+                    case "2" -> {
+                        return register();
+                    }
+                    default -> System.out.println("Please choose 1 or 2.");
+                }
+            } catch (AuthenticationException exception) {
+                System.out.println(exception.getMessage());
+            }
+        }
+    }
+
+    private User login() {
+        System.out.print("Username: ");
+        String username = input.nextLine();
+        System.out.print("Password: ");
+        String password = input.nextLine();
+        return auth.login(username, password);
+    }
+
+    private User register() {
+        System.out.print("Username: ");
+        String username = input.nextLine();
+        System.out.print("Password: ");
+        String password = input.nextLine();
+        return auth.register(username, password);
     }
 
     private void printMainMenu() {
         System.out.println("\n=== Rental tracker ===");
         System.out.println("1) List an item");
         System.out.println("2) View my inventory");
-        System.out.println("3) Record a rental");
+        System.out.println("3) Browse listings");
         System.out.println("4) Confirm a return");
         System.out.println("5) Exit");
         System.out.print("> ");
@@ -76,16 +118,16 @@ public class Menu {
         String description = input.nextLine();
         System.out.print("Cost per day: ");
         int cost = readInt();
-        Item item = service.listItem(owner.id(), name, description, cost);
+        Item item = service.listItem(currentUser.id(), name, description, cost);
         System.out.println("Listed " + item.itemName() + ".");
     }
 
     private void inventory() {
-        pagedItems("=== My inventory ===", service.inventory(owner.id()), false);
+        pagedItems("=== My inventory ===", service.inventory(currentUser.id()), false);
     }
 
-    private void recordRental() {
-        pagedItems("=== Available items ===", service.availableInventory(owner.id()), true);
+    private void browseListings() {
+        pagedItems("=== Listings ===", service.availableListings(currentUser.id()), true);
     }
 
     private void pagedItems(String title, List<Item> rows, boolean rentalMode) {
@@ -96,8 +138,14 @@ public class Menu {
             int end = Math.min(start + PAGE_SIZE, rows.size());
             for (int i = start; i < end; i++) {
                 Item item = rows.get(i);
-                System.out.println((i - start + 1) + ") " + item.itemName()
-                        + "  " + (rentalMode ? item.costPerDay() + " per day" : item.status().dbValue()));
+                System.out.print((i - start + 1) + ") " + item.itemName()
+                        + "  " + (rentalMode ? item.costPerDay() + "/day" : item.status().dbValue()));
+                if (rentalMode) {
+                    User itemOwner = users.findById(item.ownerId()).orElseThrow(
+                            () -> new NotFoundException("Owner not found"));
+                    System.out.print("  " + itemOwner.username());
+                }
+                System.out.println();
             }
             int choiceNumber = printPageControls(page, rows.size());
             System.out.print("> ");
@@ -152,19 +200,17 @@ public class Menu {
         String choice = input.nextLine().trim();
         if ("1".equals(choice)) {
             Item updated = item.status() == ItemStatus.UNLISTED
-                    ? service.relist(owner.id(), item.itemId())
-                    : service.delist(owner.id(), item.itemId());
+                    ? service.relist(currentUser.id(), item.itemId())
+                    : service.delist(currentUser.id(), item.itemId());
             System.out.println("Item status: " + updated.status().dbValue());
         }
     }
 
     private void rentalDetail(Item item) {
         printItemDetail(item);
-        System.out.print("Renter name: ");
-        String renter = input.nextLine();
         System.out.print("Duration in days: ");
         int days = readInt();
-        Rental rental = service.rent(owner.id(), item.itemId(), renter, days);
+        Rental rental = service.rent(currentUser.id(), item.itemId(), days);
         System.out.println("Rental recorded until " + rental.endTime() + ".");
     }
 
@@ -180,7 +226,7 @@ public class Menu {
     }
 
     private void confirmReturn() {
-        List<Rental> rentals = service.activeRentals(owner.id());
+        List<Rental> rentals = service.activeRentals(currentUser.id());
         for (int i = 0; i < rentals.size(); i++) {
             Rental rental = rentals.get(i);
             Item item = items.findById(rental.itemId()).orElseThrow(
@@ -224,7 +270,7 @@ public class Menu {
         System.out.println("2) Back to list");
         System.out.print("> ");
         if ("1".equals(input.nextLine().trim())) {
-            service.confirmReturn(owner.id(), rental.rentalId());
+            service.confirmReturn(currentUser.id(), rental.rentalId());
             System.out.println("Rental returned.");
         }
     }
@@ -246,8 +292,10 @@ public class Menu {
             System.out.println("Saved data could not be read.");
         } else if (exception instanceof DatabaseException) {
             System.out.println("The database could not complete the operation.");
-        } else {
+        } else if (exception instanceof IllegalArgumentException || exception instanceof IllegalStateException) {
             System.out.println(exception.getMessage());
+        } else {
+            System.out.println("The operation could not be completed. Please try again.");
         }
     }
 

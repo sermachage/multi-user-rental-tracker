@@ -29,7 +29,7 @@ before the final review.
 
 ### Behaviour (service layer)
 State transitions
-- [x] First launch creates the user; second run loads the same account
+- [x] Registration creates an account; login loads the same account on a later launch
 - [x] Listing sets item to `available`
 - [x] Recording a rental sets item to `rented`
 - [x] Confirming return sets item to `available`
@@ -38,8 +38,22 @@ State transitions
 Business rules
 - [x] Already-rented item cannot be rented again
 - [x] Delisted item cannot be selected for rental
-- [x] Renting to an existing username reuses that record
+- [x] Rental records use the authenticated user's account as renter
+- [x] Users cannot rent their own items
+- [x] Only the listing owner can delist, relist, or confirm a return
+- [x] Browse listings excludes the current user's own items and unavailable items
 - [x] End time = start time + number of days entered
+
+Authentication
+- [x] Registration stores a salted password hash, never the plaintext password
+- [x] Correct password succeeds; wrong password and unknown username are rejected identically
+- [x] Duplicate usernames and blank registration fields receive readable messages
+
+Validation
+- [x] User validation rejects blank usernames and passwords
+- [x] Item validation rejects missing owner/name/description and negative cost
+- [x] Rental validation rejects invalid references, missing start times and non-positive durations
+- [x] Services invoke entity validation before write operations reach repositories
 
 ### Quality bar
 - [x] Every case above has a test
@@ -47,12 +61,17 @@ Business rules
 - [x] Tests isolated (each builds own data; pass in any order)
 
 ## Features (demo-ready)
-- [x] First launch asks for username; later runs load the account
+- [x] App prompts for login or registration at each launch
+- [x] Registration stores a salted password hash, not the plaintext password
+- [x] Login rejects incorrect credentials with a readable, generic message
+- [x] Exit clears the in-memory login session
 - [x] Main menu loop with clean Exit (DB connection closed)
 - [x] List an item (name, description, cost per day)
+- [x] Browse available listings owned by other users, showing each listing owner
+- [x] Renting uses the logged-in user; no renter name is entered manually
 - [x] Paginated lists (5 per page, next/previous only when they exist, back to menu)
 - [x] Inventory + item detail with delist / relist
-- [x] Record a rental (new renter created, existing renter reused)
+- [x] Rent another user's listing with the logged-in account as renter
 - [x] Confirm a return (rental closed, `returned_at` set, item status correct)
 - [x] Rentals never deleted (history preserved)
 - [x] State machine enforced in code, not only by DB CHECK
@@ -64,15 +83,19 @@ Business rules
 - [x] Typed exception: mapping exception
 - [x] Repository catches `SQLException` and throws the typed exception
 - [x] Menu shows a friendly message and returns to menu instead of crashing
+- [x] Database connection is closed if schema initialization fails
+- [x] Unexpected startup and database errors do not expose internal messages to users
 
 ## Be ready to demonstrate
-- [x] First launch through to main menu
-- [x] Listing an item
+- [x] Register an account and reach the main menu
+- [x] Log out by exiting and log back in on the next launch
+- [x] Reject a wrong password with a readable message
+- [x] List an item under one account, then browse and rent it from another account
+- [x] Confirm a return as the listing owner
 - [x] Viewing inventory and delisting
-- [x] Recording a rental with a new renter
-- [x] Confirming a return
 - [x] Running the test suite
 
 ## Be ready to explain
 - [x] How the layered architecture is enforced in the codebase
+- [x] How ownership checks are enforced at the service layer
 - [x] How database exceptions are caught and handled in the repository layer

@@ -92,12 +92,12 @@ public class ItemRepository {
         return query("SELECT * FROM listed_items WHERE owner_id = ? ORDER BY item_id", ownerId);
     }
 
-    /** Lists currently available items owned by a user. */
-    public List<Item> findAvailableByOwner(long ownerId) {
+    /** Lists available listings belonging to users other than the supplied user. */
+    public List<Item> findAvailableNotOwnedBy(long excludedOwnerId) {
         return query("""
                 SELECT * FROM listed_items
-                WHERE owner_id = ? AND status = 'available'
-                ORDER BY item_id""", ownerId);
+                WHERE owner_id != ? AND status = 'available'
+                ORDER BY item_id""", excludedOwnerId);
     }
 
     private List<Item> query(String sql, long ownerId) {

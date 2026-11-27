@@ -17,6 +17,22 @@ import java.time.LocalDateTime;
 public record Rental(Long rentalId, Long itemId, Long renterId, LocalDateTime startTime,
                      LocalDateTime endTime, LocalDateTime returnedAt, RentalStatus status) {
 
+    /** Validates the references and duration before a new rental is inserted. */
+    public static void validateNewRental(Long itemId, Long renterId, LocalDateTime start, int days) {
+        if (itemId == null || itemId <= 0) {
+            throw new IllegalArgumentException("item id must be positive");
+        }
+        if (renterId == null || renterId <= 0) {
+            throw new IllegalArgumentException("renter id must be positive");
+        }
+        if (start == null) {
+            throw new IllegalArgumentException("rental start time is required");
+        }
+        if (days < 1) {
+            throw new IllegalArgumentException("rental duration must be at least 1 day");
+        }
+    }
+
     /**
      * Factory for a new active rental. The end time is computed here from the duration, so
      * "end = start + days" is defined in exactly one place.

@@ -2,7 +2,6 @@ package com.rental.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import com.rental.domain.*;
 import com.rental.repository.*;
@@ -12,53 +11,12 @@ public class RentalService {
     private final UserRepository users;
     private final ItemRepository items;
     private final RentalRepository rentals;
-    private final AppConfigurationRepository configuration;
 
-    public RentalService(UserRepository users, ItemRepository items, RentalRepository rentals,
-                         AppConfigurationRepository configuration) {
+    /** Creates the rental workflows using repositories for users, items and rentals. */
+    public RentalService(UserRepository users, ItemRepository items, RentalRepository rentals) {
         this.users = users;
         this.items = items;
         this.rentals = rentals;
-        this.configuration = configuration;
-    }
-
-    /** Returns the owner selected during first-run setup, if setup is complete. */
-    public Optional<User> findOwner() {
-        return configuration.findOwnerId().map(ownerId -> users.findById(ownerId).orElseThrow(
-                () -> new NotFoundException("Configured owner not found: " + ownerId)));
-    }
-
-    /** Claims the seed owner or creates an account, then persists the selected owner. */
-    public User loadOwner(String username) {
-        requireText(username, "Username");
-        Optional<User> configured = findOwner();
-        if (configured.isPresent()) {
-            return configured.get();
-        }
-
-        String normalizedUsername = username.trim();
-        Optional<User> existing = users.findByUsername(normalizedUsername);
-        Optional<User> seedOwner = users.findFirst();
-        User owner;
-        if (existing.isPresent()) {
-            owner = existing.get();
-            if (seedOwner.isPresent() && !seedOwner.get().id().equals(owner.id())) {
-                items.transferOwner(seedOwner.get().id(), owner.id());
-            }
-        } else if (seedOwner.isPresent()) {
-            owner = users.updateUsername(seedOwner.get().id(), normalizedUsername);
-        } else {
-            owner = users.insert(User.newUser(normalizedUsername));
-        }
-        configuration.saveOwnerId(owner.id());
-        return owner;
-    }
-
-    /** Creates or reuses a renter for the supplied name. */
-    public User renter(String username) {
-        requireText(username, "Renter name");
-        Optional<User> existing = users.findByUsername(username.trim());
-        return existing.orElseGet(() -> users.insert(User.newUser(username.trim())));
     }
 
     /** Lists one owner. */
@@ -66,9 +24,9 @@ public class RentalService {
         return items.findByOwner(ownerId);
     }
 
-    /** Lists available items that can be rented. */
-    public List<Item> availableInventory(long ownerId) {
-        return items.findAvailableByOwner(ownerId);
+    /** Lists available listings from other users, excluding the current user's own items. */
+    public List<Item> availableListings(long currentUserId) {
+        return items.findAvailableNotOwnedBy(currentUserId);
     }
 
     /** Lists active rentals belonging to an owner, sorted by due date in the repository. */
@@ -99,11 +57,7 @@ public class RentalService {
 
     /** Lists an item and starts its lifecycle. */
     public Item listItem(long ownerId, String name, String description, int costPerDay) {
-        requireText(name, "Item name");
-        requireText(description, "Description");
-        if (costPerDay < 0) {
-            throw new IllegalArgumentException("Cost per day cannot be negative");
-        }
+        Item.validateListing(ownerId, name, description, costPerDay);
         return items.insert(Item.newListing(ownerId, name.trim(), description.trim(), costPerDay));
     }
 
@@ -123,17 +77,20 @@ public class RentalService {
         return items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));
     }
 
-    /** Records a rental and transitions the item to RENTED. */
-    public Rental rent(long ownerId, long itemId, String renterName, int days) {
-        Item item = findOwnedItem(ownerId, itemId);
+    /** Records the current user's rental of another user's available item. */
+    public Rental rent(long renterId, long itemId, int days) {
+        LocalDateTime start = LocalDateTime.now().withNano(0);
+        Rental.validateNewRental(itemId, renterId, start, days);
+        User renter = users.findById(renterId).orElseThrow(
+                () -> new NotFoundException("User not found: " + renterId));
+        Item item = items.findById(itemId).orElseThrow(
+                () -> new NotFoundException("Item not found: " + itemId));
+        if (item.ownerId().equals(renter.id())) {
+            throw new IllegalStateException("You cannot rent your own item");
+        }
         if (item.status() != ItemStatus.AVAILABLE) {
             throw new IllegalStateException("Only available items can be rented");
         }
-        if (days <= 0) {
-            throw new IllegalArgumentException("Rental duration must be at least one day");
-        }
-        User renter = renter(renterName);
-        LocalDateTime start = LocalDateTime.now().withNano(0);
         Rental rental = rentals.insert(Rental.newRental(itemId, renter.id(), start, days));
         items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.RENTED)));
         return rental;
@@ -153,9 +110,4 @@ public class RentalService {
         return closed;
     }
 
-    private static void requireText(String value, String label) {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IllegalArgumentException(label + " cannot be empty");
-        }
-    }
 }
