@@ -101,8 +101,9 @@ prove that SQLite constraints are a second line of defense.
 [Step 8 DONE] account registration, login and password hashing
 [Step 9 DONE] multi-user listings, rentals and ownership checks
 [Step 10 DONE] entity validation before persistence
-[Step 11 DONE] clean failures and database resource cleanup <- you are here
+[Step 11 DONE] clean failures and database resource cleanup
 [Step 12 DONE] structured operational logging
+[Step 13 DONE] Docker image and persistent data volume <- you are here
 ```
 
 ---
@@ -184,3 +185,18 @@ all use the same format.
 Password fields are redacted by the logger, and application code does not add either plaintext
 passwords or hashes to log context. The log file is ignored by Git because it is runtime data,
 not source or a coverage deliverable.
+
+---
+
+## Step 13: Running in a container
+
+**What we did:** added a multi-stage Docker build. Maven compiles the Java 21
+application and gathers its runtime libraries in the build stage; the final
+image contains only a Java runtime, the application, its dependencies, and the
+seed SQLite database.
+
+The container runs as a non-root user. `/app/data` is a Docker volume, so the
+database and structured log stay available when a container is removed or
+recreated. The README shows how to build the image and run it with a named
+volume. Docker was not available in the implementation environment, so the
+image build and restart-persistence demo remain to be verified.

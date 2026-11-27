@@ -23,6 +23,28 @@ mvn -q compile exec:java
 
 The application opens `data/app.db` and creates the database schema if needed. Each launch prompts users to log in or register. Registration stores a salted PBKDF2-HMAC-SHA-256 password hash; login verifies the entered password against that hash. Exiting clears the in-memory login session. Legacy seeded accounts without a password hash cannot log in; register a new username to use the current authentication flow.
 
+## Run with Docker
+
+Build the image from the repository root:
+
+```bash
+docker build -t rental-tracker .
+```
+
+Create a named volume and run the interactive application:
+
+```bash
+docker volume create rental-tracker-data
+docker run --rm -it -v rental-tracker-data:/app/data rental-tracker
+```
+
+The image includes the seed database. Docker initializes a new named volume from
+the image's `/app/data` directory; subsequent runs reuse the database and log
+stored in that volume, so they survive container removal and image rebuilds.
+The container runs as a non-root user. Docker and an internet connection for
+image/dependency downloads are required; a local Java or Maven installation is
+not.
+
 ## Features
 
 - Register an account and securely store its password hash.

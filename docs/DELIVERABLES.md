@@ -9,6 +9,8 @@ before the final review.
 - [x] Test coverage report committed (`docs/coverage/index.html`)
 - [x] Seeded DB file `data/app.db` with **at least 6 listed items**
 - [x] ER diagram of the 3 domain tables and owner-setup configuration table (columns, constraints, relationships) in `docs/er-diagram.md`
+- [x] Dockerfile builds the app and declares `/app/data` as a persistent volume
+- [ ] Docker image build and restart persistence verified (Docker unavailable in the implementation environment)
 - [x] Git history shows teamwork:
   - [x] Branches merged via local feature-branch merges
   - [x] Small, focused commits
@@ -99,6 +101,7 @@ Validation
 - [x] Confirm a return as the listing owner
 - [x] Viewing inventory and delisting
 - [x] Running the test suite
+- [ ] Running with Docker and confirming data survives a container restart
 
 ## Be ready to explain
 - [x] How the layered architecture is enforced in the codebase
