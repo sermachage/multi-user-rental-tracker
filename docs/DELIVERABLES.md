@@ -7,12 +7,12 @@ before the final review.
 - [x] Working CLI application (`mvn -q compile exec:java` starts it)
 - [x] Required tests all passing (`mvn verify`)
 - [x] Test coverage report committed (`docs/coverage/index.html`)
-- [x] Seeded DB file `data/app.db` with **at least 6 listed items**
+- [x] Seeded DB file `data/app.db` with at least two users and six available listings across two owners; credentials are hashed
 - [x] ER diagram of the 3 domain tables and owner-setup configuration table (columns, constraints, relationships) in `docs/er-diagram.md`
 - [x] Dockerfile builds the app and declares `/app/data` as a persistent volume
 - [ ] Docker image build and restart persistence verified (Docker unavailable in the implementation environment)
-- [x] Git history shows teamwork:
-  - [x] Branches merged via local feature-branch merges
+- [ ] Git history shows teamwork through branches merged via reviewed PRs (requires review on the shared remote)
+  - [ ] Changes merged via reviewed PRs; existing local commits/branches are not a substitute for review
   - [x] Small, focused commits
   - [x] Clear commit messages (see CONTRIBUTING.md)
 

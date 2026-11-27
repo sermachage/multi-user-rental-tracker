@@ -1,40 +1,54 @@
 # Rental Tracker ER Diagram
 
-```text
-+-------------+       +----------------+       +----------------+
-| users       |       | listed_items   |       | rentals        |
-+-------------+       +----------------+       +----------------+
-| id PK       |<--|   | item_id PK     |<--|   | rental_id PK   |
-| username    |  owner  | owner_id FK    |  item | item_id FK     |
-| password TEXT (hash) |       | item_name      |       | renter_id FK   |
-| created_at  |       | description    |       | start_time     |
-+-------------+       | cost_per_day   |       | end_time       |
-                       | status         |       | returned_at    |
-                       | created_at     |       | status         |
-                       +----------------+       +----------------+
-                               owner_id references users.id
-                               rental.item_id references listed_items.item_id
-                               rental.renter_id references users.id
+The diagram reflects the SQLite schema created by `Database`. The three core
+tables are `users`, `listed_items`, and `rentals`; `app_configuration` is also
+shown separately because the schema retains it for compatibility with the
+earlier single-owner version.
 
-                       +--------------------+
-                       | app_configuration  |
-                       +--------------------+
-                       | singleton_id PK    |
-                       | owner_id FK        |----> users.id
-                       +--------------------+
+```mermaid
+erDiagram
+    users ||--o{ listed_items : owns
+    users ||--o{ rentals : rents
+    listed_items ||--o{ rentals : "has rental history"
+    users ||--o| app_configuration : selected_owner
+
+    users {
+        INTEGER id PK "NOT NULL, AUTOINCREMENT"
+        TEXT username UK "NOT NULL"
+        TEXT password "NULLABLE; salted PBKDF2-HMAC-SHA-256 hash"
+        TEXT created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+    }
+
+    listed_items {
+        INTEGER item_id PK "NOT NULL, AUTOINCREMENT"
+        INTEGER owner_id FK "NOT NULL REFERENCES users.id"
+        TEXT item_name "NOT NULL"
+        TEXT description "NOT NULL"
+        INTEGER cost_per_day "NOT NULL, CHECK cost_per_day >= 0"
+        TEXT status "NOT NULL, CHECK status IN available, rented, unlisted"
+        TEXT created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+    }
+
+    rentals {
+        INTEGER rental_id PK "NOT NULL, AUTOINCREMENT"
+        INTEGER item_id FK "NOT NULL REFERENCES listed_items.item_id"
+        INTEGER renter_id FK "NOT NULL REFERENCES users.id"
+        TEXT start_time "NOT NULL"
+        TEXT end_time "NOT NULL"
+        TEXT returned_at "NULLABLE"
+        TEXT status "NOT NULL, CHECK status IN active, closed"
+    }
+
+    app_configuration {
+        INTEGER singleton_id PK "CHECK singleton_id = 1"
+        INTEGER owner_id FK "NOT NULL REFERENCES users.id"
+    }
 ```
 
-Each user can own multiple listings through `listed_items.owner_id`; each rental records the
-authenticated renter through `rentals.renter_id`. `app_configuration` is retained for compatibility
-with the earlier single-owner setup and is no longer used by the multi-user application flow.
+SQLite enables foreign-key enforcement on the application's database
+connection. Every user may own multiple listings and may rent multiple items;
+each rental refers to one listing and one renter. `app_configuration` can hold
+at most one selected owner and is not used by the current multi-user flow.
 
-## Constraints
-
-- `app_configuration` contains at most one row (`singleton_id = 1`) and stores the selected owner.
-- `users.username` is `NOT NULL` and `UNIQUE`.
-- `users.password` stores a salted PBKDF2-HMAC-SHA-256 hash for registered accounts, never plaintext. It remains nullable for legacy seed rows, which cannot authenticate.
-- `listed_items.owner_id`, `item_name`, `description`, `cost_per_day`, and `status` are required.
-- `cost_per_day >= 0`.
-- `listed_items.status` is `available`, `rented`, or `unlisted`.
-- `rentals.item_id`, `renter_id`, `start_time`, `end_time`, and `status` are required.
-- `rentals.status` is `active` or `closed`.
+Passwords are nullable only to support older rows. Newly registered and seeded
+accounts store salted hashes, never plaintext passwords.
