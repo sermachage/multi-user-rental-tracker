@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: maven:3.9.9-eclipse-temurin-21
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Clear previous coverage output
+        run: rm -rf docs/coverage
+
+      - name: Build and test
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Generate coverage report
+        if: always()
+        run: mvn --batch-mode --no-transfer-progress org.jacoco:jacoco-maven-plugin:0.8.16:report
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage
+          path: docs/coverage/
+          if-no-files-found: warn
+          retention-days: 14
