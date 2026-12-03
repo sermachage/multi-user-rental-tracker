@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Scanner;
 
 import com.rental.domain.*;
-import com.rental.repository.*;
 import com.rental.service.RentalService;
 
 /** Interactive command-line transport for the rental tracker. */
@@ -12,20 +11,16 @@ public class Menu {
     private static final int PAGE_SIZE = 5;
 
     private final RentalService service;
-    private final UserRepository users;
-    private final ItemRepository items;
     private final Scanner input;
     private User owner;
 
-    public Menu(RentalService service, UserRepository users, ItemRepository items) {
-        this(service, users, items, new Scanner(System.in));
+    public Menu(RentalService service) {
+        this(service, new Scanner(System.in));
     }
 
     /** Creates the menu with an input source, allowing the console flow to be tested. */
-    public Menu(RentalService service, UserRepository users, ItemRepository items, Scanner input) {
+    public Menu(RentalService service, Scanner input) {
         this.service = service;
-        this.users = users;
-        this.items = items;
         this.input = input;
     }
 
@@ -169,8 +164,7 @@ public class Menu {
     }
 
     private void printItemDetail(Item item) {
-        User itemOwner = users.findById(item.ownerId()).orElseThrow(
-                () -> new NotFoundException("Owner not found"));
+        User itemOwner = service.findItemOwner(item);
         System.out.println("\n=== " + item.itemName() + " ===");
         System.out.println("description    " + item.description());
         System.out.println("cost per day   " + item.costPerDay());
@@ -183,10 +177,8 @@ public class Menu {
         List<Rental> rentals = service.activeRentals(owner.id());
         for (int i = 0; i < rentals.size(); i++) {
             Rental rental = rentals.get(i);
-            Item item = items.findById(rental.itemId()).orElseThrow(
-                    () -> new NotFoundException("Rental item not found"));
-            User renter = users.findById(rental.renterId()).orElseThrow(
-                    () -> new NotFoundException("Renter not found"));
+            Item item = service.findRentalItem(owner.id(), rental);
+            User renter = service.findRentalRenter(rental);
             System.out.println((i + 1) + ") " + item.itemName() + "  " + renter.username()
                     + "  due " + rental.endTime());
         }
@@ -211,10 +203,8 @@ public class Menu {
     }
 
     private void returnDetail(Rental rental) {
-        Item item = items.findById(rental.itemId()).orElseThrow(
-                () -> new NotFoundException("Rental item not found"));
-        User renter = users.findById(rental.renterId()).orElseThrow(
-                () -> new NotFoundException("Renter not found"));
+        Item item = service.findRentalItem(owner.id(), rental);
+        User renter = service.findRentalRenter(rental);
         System.out.println("\n=== " + item.itemName() + " ===");
         System.out.println("renter   " + renter.username());
         System.out.println("start    " + rental.startTime());
@@ -238,16 +228,12 @@ public class Menu {
     }
 
     private void printFriendlyError(RuntimeException exception) {
-        if (exception instanceof ConstraintViolationException) {
-            System.out.println("That change conflicts with saved data.");
-        } else if (exception instanceof NotFoundException) {
-            System.out.println("The requested record could not be found.");
-        } else if (exception instanceof MappingException) {
-            System.out.println("Saved data could not be read.");
-        } else if (exception instanceof DatabaseException) {
-            System.out.println("The database could not complete the operation.");
-        } else {
-            System.out.println(exception.getMessage());
+        switch (service.errorCategory(exception)) {
+            case CONSTRAINT -> System.out.println("That change conflicts with saved data.");
+            case NOT_FOUND -> System.out.println("The requested record could not be found.");
+            case MAPPING -> System.out.println("Saved data could not be read.");
+            case DATABASE -> System.out.println("The database could not complete the operation.");
+            case OTHER -> System.out.println(exception.getMessage());
         }
     }
 

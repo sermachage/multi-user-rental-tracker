@@ -9,154 +9,197 @@ import com.rental.repository.*;
 
 /** Enforces user, listing, rental, and return rules. */
 public class RentalService {
+    /** Service-level categories for failures the transport presents to the user. */
+<span class="fc" id="L13">    public enum ErrorCategory {</span>
+<span class="fc" id="L14">        CONSTRAINT,</span>
+<span class="fc" id="L15">        NOT_FOUND,</span>
+<span class="fc" id="L16">        MAPPING,</span>
+<span class="fc" id="L17">        DATABASE,</span>
+<span class="fc" id="L18">        OTHER</span>
+    }
+
     private final UserRepository users;
     private final ItemRepository items;
     private final RentalRepository rentals;
     private final AppConfigurationRepository configuration;
 
     public RentalService(UserRepository users, ItemRepository items, RentalRepository rentals,
-<span class="fc" id="L18">                         AppConfigurationRepository configuration) {</span>
-<span class="fc" id="L19">        this.users = users;</span>
-<span class="fc" id="L20">        this.items = items;</span>
-<span class="fc" id="L21">        this.rentals = rentals;</span>
-<span class="fc" id="L22">        this.configuration = configuration;</span>
-<span class="fc" id="L23">    }</span>
+<span class="fc" id="L27">                         AppConfigurationRepository configuration) {</span>
+<span class="fc" id="L28">        this.users = users;</span>
+<span class="fc" id="L29">        this.items = items;</span>
+<span class="fc" id="L30">        this.rentals = rentals;</span>
+<span class="fc" id="L31">        this.configuration = configuration;</span>
+<span class="fc" id="L32">    }</span>
 
     /** Returns the owner selected during first-run setup, if setup is complete. */
     public Optional&lt;User&gt; findOwner() {
-<span class="fc" id="L27">        return configuration.findOwnerId().map(ownerId -&gt; users.findById(ownerId).orElseThrow(</span>
-<span class="nc" id="L28">                () -&gt; new NotFoundException(&quot;Configured owner not found: &quot; + ownerId)));</span>
+<span class="fc" id="L36">        return configuration.findOwnerId().map(ownerId -&gt; users.findById(ownerId).orElseThrow(</span>
+<span class="nc" id="L37">                () -&gt; new NotFoundException(&quot;Configured owner not found: &quot; + ownerId)));</span>
+    }
+
+    /** Classifies service and persistence failures without exposing repository types to transport. */
+    public ErrorCategory errorCategory(RuntimeException exception) {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (exception instanceof ConstraintViolationException) {</span>
+<span class="fc" id="L43">            return ErrorCategory.CONSTRAINT;</span>
+        }
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (exception instanceof NotFoundException) {</span>
+<span class="fc" id="L46">            return ErrorCategory.NOT_FOUND;</span>
+        }
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (exception instanceof MappingException) {</span>
+<span class="fc" id="L49">            return ErrorCategory.MAPPING;</span>
+        }
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (exception instanceof DatabaseException) {</span>
+<span class="fc" id="L52">            return ErrorCategory.DATABASE;</span>
+        }
+<span class="fc" id="L54">        return ErrorCategory.OTHER;</span>
     }
 
     /** Claims the seed owner or creates an account, then persists the selected owner. */
     public User loadOwner(String username) {
-<span class="fc" id="L33">        requireText(username, &quot;Username&quot;);</span>
-<span class="fc" id="L34">        Optional&lt;User&gt; configured = findOwner();</span>
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (configured.isPresent()) {</span>
-<span class="fc" id="L36">            return configured.get();</span>
+<span class="fc" id="L59">        requireText(username, &quot;Username&quot;);</span>
+<span class="fc" id="L60">        Optional&lt;User&gt; configured = findOwner();</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (configured.isPresent()) {</span>
+<span class="fc" id="L62">            return configured.get();</span>
         }
 
-<span class="fc" id="L39">        String normalizedUsername = username.trim();</span>
-<span class="fc" id="L40">        Optional&lt;User&gt; existing = users.findByUsername(normalizedUsername);</span>
-<span class="fc" id="L41">        Optional&lt;User&gt; seedOwner = users.findFirst();</span>
+<span class="fc" id="L65">        String normalizedUsername = username.trim();</span>
+<span class="fc" id="L66">        Optional&lt;User&gt; existing = users.findByUsername(normalizedUsername);</span>
+<span class="fc" id="L67">        Optional&lt;User&gt; seedOwner = users.findFirst();</span>
         User owner;
-<span class="pc bpc" id="L43" title="1 of 2 branches missed.">        if (existing.isPresent()) {</span>
-<span class="nc" id="L44">            owner = existing.get();</span>
-<span class="nc bnc" id="L45" title="All 4 branches missed.">            if (seedOwner.isPresent() &amp;&amp; !seedOwner.get().id().equals(owner.id())) {</span>
-<span class="nc" id="L46">                items.transferOwner(seedOwner.get().id(), owner.id());</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (existing.isPresent()) {</span>
+<span class="nc" id="L70">            owner = existing.get();</span>
+<span class="nc bnc" id="L71" title="All 4 branches missed.">            if (seedOwner.isPresent() &amp;&amp; !seedOwner.get().id().equals(owner.id())) {</span>
+<span class="nc" id="L72">                items.transferOwner(seedOwner.get().id(), owner.id());</span>
             }
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        } else if (seedOwner.isPresent()) {</span>
-<span class="fc" id="L49">            owner = users.updateUsername(seedOwner.get().id(), normalizedUsername);</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        } else if (seedOwner.isPresent()) {</span>
+<span class="fc" id="L75">            owner = users.updateUsername(seedOwner.get().id(), normalizedUsername);</span>
         } else {
-<span class="fc" id="L51">            owner = users.insert(User.newUser(normalizedUsername));</span>
+<span class="fc" id="L77">            owner = users.insert(User.newUser(normalizedUsername));</span>
         }
-<span class="fc" id="L53">        configuration.saveOwnerId(owner.id());</span>
-<span class="fc" id="L54">        return owner;</span>
+<span class="fc" id="L79">        configuration.saveOwnerId(owner.id());</span>
+<span class="fc" id="L80">        return owner;</span>
     }
 
     /** Creates or reuses a renter for the supplied name. */
     public User renter(String username) {
-<span class="fc" id="L59">        requireText(username, &quot;Renter name&quot;);</span>
-<span class="fc" id="L60">        Optional&lt;User&gt; existing = users.findByUsername(username.trim());</span>
-<span class="fc" id="L61">        return existing.orElseGet(() -&gt; users.insert(User.newUser(username.trim())));</span>
+<span class="fc" id="L85">        requireText(username, &quot;Renter name&quot;);</span>
+<span class="fc" id="L86">        Optional&lt;User&gt; existing = users.findByUsername(username.trim());</span>
+<span class="fc" id="L87">        return existing.orElseGet(() -&gt; users.insert(User.newUser(username.trim())));</span>
     }
 
     /** Lists one owner. */
     public List&lt;Item&gt; inventory(long ownerId) {
-<span class="nc" id="L66">        return items.findByOwner(ownerId);</span>
+<span class="fc" id="L92">        return items.findByOwner(ownerId);</span>
     }
 
     /** Lists available items that can be rented. */
     public List&lt;Item&gt; availableInventory(long ownerId) {
-<span class="nc" id="L71">        return items.findAvailableByOwner(ownerId);</span>
+<span class="nc" id="L97">        return items.findAvailableByOwner(ownerId);</span>
     }
 
     /** Lists active rentals belonging to an owner, sorted by due date in the repository. */
     public List&lt;Rental&gt; activeRentals(long ownerId) {
-<span class="nc" id="L76">        return rentals.findActiveByOwner(ownerId);</span>
+<span class="fc" id="L102">        return rentals.findActiveByOwner(ownerId);</span>
+    }
+
+    /** Finds the user who owns an item for display. */
+    public User findItemOwner(Item item) {
+<span class="fc" id="L107">        return users.findById(item.ownerId()).orElseThrow(</span>
+<span class="nc" id="L108">                () -&gt; new NotFoundException(&quot;Owner not found&quot;));</span>
+    }
+
+    /** Finds the item in an owner's rental record. */
+    public Item findRentalItem(long ownerId, Rental rental) {
+<span class="fc" id="L113">        return findOwnedItem(ownerId, rental.itemId());</span>
+    }
+
+    /** Finds the renter named in a rental record. */
+    public User findRentalRenter(Rental rental) {
+<span class="fc" id="L118">        return users.findById(rental.renterId()).orElseThrow(</span>
+<span class="nc" id="L119">                () -&gt; new NotFoundException(&quot;Renter not found&quot;));</span>
     }
 
     /** Finds an item and validates its owner. */
     public Item findOwnedItem(long ownerId, long itemId) {
-<span class="fc" id="L81">        Item item = items.findById(itemId).orElseThrow(</span>
-<span class="nc" id="L82">                () -&gt; new NotFoundException(&quot;Item not found: &quot; + itemId));</span>
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (!item.ownerId().equals(ownerId)) {</span>
-<span class="nc" id="L84">            throw new NotFoundException(&quot;Item not found: &quot; + itemId);</span>
+<span class="fc" id="L124">        Item item = items.findById(itemId).orElseThrow(</span>
+<span class="nc" id="L125">                () -&gt; new NotFoundException(&quot;Item not found: &quot; + itemId));</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (!item.ownerId().equals(ownerId)) {</span>
+<span class="nc" id="L127">            throw new NotFoundException(&quot;Item not found: &quot; + itemId);</span>
         }
-<span class="fc" id="L86">        return item;</span>
+<span class="fc" id="L129">        return item;</span>
     }
 
     /** Finds a rental and validates that its item belongs to the owner. */
     public Rental findOwnedRental(long ownerId, long rentalId) {
-<span class="fc" id="L91">        Rental rental = rentals.findById(rentalId).orElseThrow(</span>
-<span class="nc" id="L92">                () -&gt; new NotFoundException(&quot;Rental not found: &quot; + rentalId));</span>
-<span class="fc" id="L93">        Item item = findOwnedItem(ownerId, rental.itemId());</span>
-<span class="pc bpc" id="L94" title="3 of 4 branches missed.">        if (item.status() == ItemStatus.AVAILABLE &amp;&amp; rental.status() == RentalStatus.ACTIVE) {</span>
-<span class="nc" id="L95">            throw new NotFoundException(&quot;Rental not found: &quot; + rentalId);</span>
+<span class="fc" id="L134">        Rental rental = rentals.findById(rentalId).orElseThrow(</span>
+<span class="nc" id="L135">                () -&gt; new NotFoundException(&quot;Rental not found: &quot; + rentalId));</span>
+<span class="fc" id="L136">        Item item = findOwnedItem(ownerId, rental.itemId());</span>
+<span class="pc bpc" id="L137" title="3 of 4 branches missed.">        if (item.status() == ItemStatus.AVAILABLE &amp;&amp; rental.status() == RentalStatus.ACTIVE) {</span>
+<span class="nc" id="L138">            throw new NotFoundException(&quot;Rental not found: &quot; + rentalId);</span>
         }
-<span class="fc" id="L97">        return rental;</span>
+<span class="fc" id="L140">        return rental;</span>
     }
 
     /** Lists an item and starts its lifecycle. */
     public Item listItem(long ownerId, String name, String description, int costPerDay) {
-<span class="fc" id="L102">        requireText(name, &quot;Item name&quot;);</span>
-<span class="fc" id="L103">        requireText(description, &quot;Description&quot;);</span>
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (costPerDay &lt; 0) {</span>
-<span class="nc" id="L105">            throw new IllegalArgumentException(&quot;Cost per day cannot be negative&quot;);</span>
+<span class="fc" id="L145">        requireText(name, &quot;Item name&quot;);</span>
+<span class="fc" id="L146">        requireText(description, &quot;Description&quot;);</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (costPerDay &lt; 0) {</span>
+<span class="nc" id="L148">            throw new IllegalArgumentException(&quot;Cost per day cannot be negative&quot;);</span>
         }
-<span class="fc" id="L107">        return items.insert(Item.newListing(ownerId, name.trim(), description.trim(), costPerDay));</span>
+<span class="fc" id="L150">        return items.insert(Item.newListing(ownerId, name.trim(), description.trim(), costPerDay));</span>
     }
 
     /** Delists an owned item. */
     public Item delist(long ownerId, long itemId) {
-<span class="fc" id="L112">        Item item = findOwnedItem(ownerId, itemId);</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        ItemStatus target = item.status() == ItemStatus.RENTED ? ItemStatus.UNLISTED : ItemStatus.UNLISTED;</span>
-<span class="fc" id="L114">        return items.updateStatus(item.withStatus(item.status().transitionTo(target)));</span>
+<span class="fc" id="L155">        Item item = findOwnedItem(ownerId, itemId);</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        ItemStatus target = item.status() == ItemStatus.RENTED ? ItemStatus.UNLISTED : ItemStatus.UNLISTED;</span>
+<span class="fc" id="L157">        return items.updateStatus(item.withStatus(item.status().transitionTo(target)));</span>
     }
 
     /** Relists an unlisted item, unless it still has an active rental. */
     public Item relist(long ownerId, long itemId) {
-<span class="fc" id="L119">        Item item = findOwnedItem(ownerId, itemId);</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (rentals.hasActiveRental(itemId)) {</span>
-<span class="fc" id="L121">            throw new IllegalStateException(&quot;Cannot relist an item while it is rented&quot;);</span>
+<span class="fc" id="L162">        Item item = findOwnedItem(ownerId, itemId);</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (rentals.hasActiveRental(itemId)) {</span>
+<span class="fc" id="L164">            throw new IllegalStateException(&quot;Cannot relist an item while it is rented&quot;);</span>
         }
-<span class="fc" id="L123">        return items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));</span>
+<span class="fc" id="L166">        return items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));</span>
     }
 
     /** Records a rental and transitions the item to RENTED. */
     public Rental rent(long ownerId, long itemId, String renterName, int days) {
-<span class="fc" id="L128">        Item item = findOwnedItem(ownerId, itemId);</span>
-<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (item.status() != ItemStatus.AVAILABLE) {</span>
-<span class="fc" id="L130">            throw new IllegalStateException(&quot;Only available items can be rented&quot;);</span>
+<span class="fc" id="L171">        Item item = findOwnedItem(ownerId, itemId);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (item.status() != ItemStatus.AVAILABLE) {</span>
+<span class="fc" id="L173">            throw new IllegalStateException(&quot;Only available items can be rented&quot;);</span>
         }
-<span class="pc bpc" id="L132" title="1 of 2 branches missed.">        if (days &lt;= 0) {</span>
-<span class="nc" id="L133">            throw new IllegalArgumentException(&quot;Rental duration must be at least one day&quot;);</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (days &lt;= 0) {</span>
+<span class="nc" id="L176">            throw new IllegalArgumentException(&quot;Rental duration must be at least one day&quot;);</span>
         }
-<span class="fc" id="L135">        User renter = renter(renterName);</span>
-<span class="fc" id="L136">        LocalDateTime start = LocalDateTime.now().withNano(0);</span>
-<span class="fc" id="L137">        Rental rental = rentals.insert(Rental.newRental(itemId, renter.id(), start, days));</span>
-<span class="fc" id="L138">        items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.RENTED)));</span>
-<span class="fc" id="L139">        return rental;</span>
+<span class="fc" id="L178">        User renter = renter(renterName);</span>
+<span class="fc" id="L179">        LocalDateTime start = LocalDateTime.now().withNano(0);</span>
+<span class="fc" id="L180">        Rental rental = rentals.insert(Rental.newRental(itemId, renter.id(), start, days));</span>
+<span class="fc" id="L181">        items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.RENTED)));</span>
+<span class="fc" id="L182">        return rental;</span>
     }
 
     /** Closes a rental and returns the item to AVAILABLE or leaves it UNLISTED. */
     public Rental confirmReturn(long ownerId, long rentalId) {
-<span class="fc" id="L144">        Rental rental = findOwnedRental(ownerId, rentalId);</span>
-<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        if (rental.status() != RentalStatus.ACTIVE) {</span>
-<span class="nc" id="L146">            throw new IllegalStateException(&quot;Rental is already closed&quot;);</span>
+<span class="fc" id="L187">        Rental rental = findOwnedRental(ownerId, rentalId);</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">        if (rental.status() != RentalStatus.ACTIVE) {</span>
+<span class="nc" id="L189">            throw new IllegalStateException(&quot;Rental is already closed&quot;);</span>
         }
-<span class="fc" id="L148">        Item item = findOwnedItem(ownerId, rental.itemId());</span>
-<span class="fc" id="L149">        Rental closed = rentals.update(rental.closedAt(LocalDateTime.now().withNano(0)));</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (item.status() == ItemStatus.RENTED) {</span>
-<span class="fc" id="L151">            items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));</span>
+<span class="fc" id="L191">        Item item = findOwnedItem(ownerId, rental.itemId());</span>
+<span class="fc" id="L192">        Rental closed = rentals.update(rental.closedAt(LocalDateTime.now().withNano(0)));</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (item.status() == ItemStatus.RENTED) {</span>
+<span class="fc" id="L194">            items.updateStatus(item.withStatus(item.status().transitionTo(ItemStatus.AVAILABLE)));</span>
         }
-<span class="fc" id="L153">        return closed;</span>
+<span class="fc" id="L196">        return closed;</span>
     }
 
     private static void requireText(String value, String label) {
-<span class="pc bpc" id="L157" title="2 of 4 branches missed.">        if (value == null || value.trim().isEmpty()) {</span>
-<span class="nc" id="L158">            throw new IllegalArgumentException(label + &quot; cannot be empty&quot;);</span>
+<span class="pc bpc" id="L200" title="2 of 4 branches missed.">        if (value == null || value.trim().isEmpty()) {</span>
+<span class="nc" id="L201">            throw new IllegalArgumentException(label + &quot; cannot be empty&quot;);</span>
         }
-<span class="fc" id="L160">    }</span>
+<span class="fc" id="L203">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

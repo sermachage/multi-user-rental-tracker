@@ -87,6 +87,35 @@ class RentalServiceTest {
     }
 
     @Test
+    void serviceProvidesMenuRecordDetailsAndClassifiesFailures(@TempDir Path temp) throws Exception {
+        try (Database database = new Database(temp.resolve("app.db"))) {
+            UserRepository users = new UserRepository(database);
+            ItemRepository items = new ItemRepository(database);
+            RentalRepository rentals = new RentalRepository(database);
+            RentalService service = service(database, users, items, rentals);
+
+            User owner = service.loadOwner("liisa");
+            Item item = service.listItem(owner.id(), "Ladder", "6 steps", 5);
+            Rental rental = service.rent(owner.id(), item.itemId(), "meelis", 1);
+            User renter = service.findRentalRenter(rental);
+
+            assertEquals(owner, service.findItemOwner(item));
+            assertEquals(item.itemId(), service.findRentalItem(owner.id(), rental).itemId());
+            assertEquals(rental.renterId(), renter.id());
+            assertEquals(RentalService.ErrorCategory.NOT_FOUND,
+                    service.errorCategory(new NotFoundException("missing")));
+            assertEquals(RentalService.ErrorCategory.CONSTRAINT,
+                    service.errorCategory(new ConstraintViolationException("conflict", null)));
+                assertEquals(RentalService.ErrorCategory.MAPPING,
+                    service.errorCategory(new MappingException("invalid row", null)));
+                assertEquals(RentalService.ErrorCategory.DATABASE,
+                    service.errorCategory(new DatabaseException("database failure", null)));
+            assertEquals(RentalService.ErrorCategory.OTHER,
+                    service.errorCategory(new IllegalArgumentException("invalid")));
+        }
+    }
+
+    @Test
     void firstRunClaimsSeedOwnerAndLoadsItOnLaterRuns(@TempDir Path temp) throws Exception {
         try (Database database = new Database(temp.resolve("app.db"))) {
             UserRepository users = new UserRepository(database);

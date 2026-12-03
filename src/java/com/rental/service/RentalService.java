@@ -9,6 +9,15 @@ import com.rental.repository.*;
 
 /** Enforces user, listing, rental, and return rules. */
 public class RentalService {
+    /** Service-level categories for failures the transport presents to the user. */
+    public enum ErrorCategory {
+        CONSTRAINT,
+        NOT_FOUND,
+        MAPPING,
+        DATABASE,
+        OTHER
+    }
+
     private final UserRepository users;
     private final ItemRepository items;
     private final RentalRepository rentals;
@@ -26,6 +35,23 @@ public class RentalService {
     public Optional<User> findOwner() {
         return configuration.findOwnerId().map(ownerId -> users.findById(ownerId).orElseThrow(
                 () -> new NotFoundException("Configured owner not found: " + ownerId)));
+    }
+
+    /** Classifies service and persistence failures without exposing repository types to transport. */
+    public ErrorCategory errorCategory(RuntimeException exception) {
+        if (exception instanceof ConstraintViolationException) {
+            return ErrorCategory.CONSTRAINT;
+        }
+        if (exception instanceof NotFoundException) {
+            return ErrorCategory.NOT_FOUND;
+        }
+        if (exception instanceof MappingException) {
+            return ErrorCategory.MAPPING;
+        }
+        if (exception instanceof DatabaseException) {
+            return ErrorCategory.DATABASE;
+        }
+        return ErrorCategory.OTHER;
     }
 
     /** Claims the seed owner or creates an account, then persists the selected owner. */
@@ -74,6 +100,23 @@ public class RentalService {
     /** Lists active rentals belonging to an owner, sorted by due date in the repository. */
     public List<Rental> activeRentals(long ownerId) {
         return rentals.findActiveByOwner(ownerId);
+    }
+
+    /** Finds the user who owns an item for display. */
+    public User findItemOwner(Item item) {
+        return users.findById(item.ownerId()).orElseThrow(
+                () -> new NotFoundException("Owner not found"));
+    }
+
+    /** Finds the item in an owner's rental record. */
+    public Item findRentalItem(long ownerId, Rental rental) {
+        return findOwnedItem(ownerId, rental.itemId());
+    }
+
+    /** Finds the renter named in a rental record. */
+    public User findRentalRenter(Rental rental) {
+        return users.findById(rental.renterId()).orElseThrow(
+                () -> new NotFoundException("Renter not found"));
     }
 
     /** Finds an item and validates its owner. */

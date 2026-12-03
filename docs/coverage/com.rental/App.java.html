@@ -28,7 +28,7 @@ import com.rental.transport.Menu;
 <span class="nc" id="L28">            RentalRepository rentals = new RentalRepository(database);</span>
 <span class="nc" id="L29">            AppConfigurationRepository configuration = new AppConfigurationRepository(database);</span>
 <span class="nc" id="L30">            RentalService service = new RentalService(users, items, rentals, configuration);</span>
-<span class="nc" id="L31">            new Menu(service, users, items).run();</span>
+<span class="nc" id="L31">            new Menu(service).run();</span>
 <span class="nc" id="L32">        } catch (Exception exception) {</span>
 <span class="nc" id="L33">            System.out.println(&quot;The application could not start: &quot; + exception.getMessage());</span>
 <span class="nc" id="L34">        }</span>

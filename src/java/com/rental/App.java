@@ -28,7 +28,7 @@ public class App {
             RentalRepository rentals = new RentalRepository(database);
             AppConfigurationRepository configuration = new AppConfigurationRepository(database);
             RentalService service = new RentalService(users, items, rentals, configuration);
-            new Menu(service, users, items).run();
+            new Menu(service).run();
         } catch (Exception exception) {
             System.out.println("The application could not start: " + exception.getMessage());
         }
