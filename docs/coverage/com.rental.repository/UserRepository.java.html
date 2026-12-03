@@ -32,8 +32,8 @@ public class UserRepository {
             }
 <span class="nc" id="L33">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
 <span class="nc" id="L34">            throw exception;</span>
-<span class="nc" id="L35">        } catch (SQLException exception) {</span>
-<span class="nc" id="L36">            throw translate(&quot;insert user&quot;, exception);</span>
+<span class="fc" id="L35">        } catch (SQLException exception) {</span>
+<span class="fc" id="L36">            throw translate(&quot;insert user&quot;, exception);</span>
         }
     }
 
@@ -45,10 +45,10 @@ public class UserRepository {
 <span class="fc" id="L45">            try (ResultSet rows = statement.executeQuery()) {</span>
 <span class="pc bpc" id="L46" title="1 of 2 branches missed.">                return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
             }
-<span class="nc" id="L48">        } catch (MappingException exception) {</span>
-<span class="nc" id="L49">            throw exception;</span>
-<span class="nc" id="L50">        } catch (SQLException exception) {</span>
-<span class="nc" id="L51">            throw translate(&quot;find user&quot;, exception);</span>
+<span class="fc" id="L48">        } catch (MappingException exception) {</span>
+<span class="fc" id="L49">            throw exception;</span>
+<span class="fc" id="L50">        } catch (SQLException exception) {</span>
+<span class="fc" id="L51">            throw translate(&quot;find user&quot;, exception);</span>
         }
     }
 
@@ -86,13 +86,13 @@ public class UserRepository {
                 &quot;UPDATE users SET username = ? WHERE id = ?&quot;)) {
 <span class="fc" id="L87">            statement.setString(1, username);</span>
 <span class="fc" id="L88">            statement.setLong(2, id);</span>
-<span class="pc bpc" id="L89" title="1 of 2 branches missed.">            if (statement.executeUpdate() == 0) {</span>
-<span class="nc" id="L90">                throw new NotFoundException(&quot;User not found: &quot; + id);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (statement.executeUpdate() == 0) {</span>
+<span class="fc" id="L90">                throw new NotFoundException(&quot;User not found: &quot; + id);</span>
             }
 <span class="fc" id="L92">            return findById(id).orElseThrow(</span>
 <span class="nc" id="L93">                    () -&gt; new NotFoundException(&quot;User not found: &quot; + id));</span>
-<span class="nc" id="L94">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
-<span class="nc" id="L95">            throw exception;</span>
+<span class="fc" id="L94">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
+<span class="fc" id="L95">            throw exception;</span>
 <span class="nc" id="L96">        } catch (SQLException exception) {</span>
 <span class="nc" id="L97">            throw translate(&quot;update username&quot;, exception);</span>
         }
@@ -104,18 +104,18 @@ public class UserRepository {
 <span class="fc" id="L104">            return new User(rows.getLong(&quot;id&quot;), rows.getString(&quot;username&quot;),</span>
 <span class="fc" id="L105">                    rows.getString(&quot;password&quot;),</span>
 <span class="pc bpc" id="L106" title="1 of 2 branches missed.">                    created == null ? null : LocalDateTime.parse(created.replace(' ', 'T')));</span>
-<span class="nc" id="L107">        } catch (SQLException | RuntimeException exception) {</span>
-<span class="nc" id="L108">            throw new MappingException(&quot;Could not map user row&quot;, exception);</span>
+<span class="fc" id="L107">        } catch (SQLException | RuntimeException exception) {</span>
+<span class="fc" id="L108">            throw new MappingException(&quot;Could not map user row&quot;, exception);</span>
         }
     }
 
     private static RuntimeException translate(String operation, SQLException exception) {
-<span class="nc bnc" id="L113" title="All 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
-<span class="nc bnc" id="L114" title="All 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
-<span class="nc bnc" id="L115" title="All 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
-<span class="nc" id="L116">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="pc bpc" id="L114" title="2 of 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
+<span class="fc" id="L116">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
         }
-<span class="nc" id="L118">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
+<span class="fc" id="L118">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

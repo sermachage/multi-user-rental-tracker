@@ -44,8 +44,8 @@ public class RentalRepository {
             }
 <span class="nc" id="L45">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
 <span class="nc" id="L46">            throw exception;</span>
-<span class="nc" id="L47">        } catch (SQLException exception) {</span>
-<span class="nc" id="L48">            throw translate(&quot;insert rental&quot;, exception);</span>
+<span class="fc" id="L47">        } catch (SQLException exception) {</span>
+<span class="fc" id="L48">            throw translate(&quot;insert rental&quot;, exception);</span>
         }
     }
 
@@ -57,12 +57,12 @@ public class RentalRepository {
 <span class="fc" id="L57">            statement.setString(1, rental.returnedAt().toString());</span>
 <span class="fc" id="L58">            statement.setString(2, rental.status().dbValue());</span>
 <span class="fc" id="L59">            statement.setLong(3, rental.rentalId());</span>
-<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (statement.executeUpdate() == 0) {</span>
-<span class="nc" id="L61">                throw new NotFoundException(&quot;Rental not found: &quot; + rental.rentalId());</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            if (statement.executeUpdate() == 0) {</span>
+<span class="fc" id="L61">                throw new NotFoundException(&quot;Rental not found: &quot; + rental.rentalId());</span>
             }
 <span class="fc" id="L63">            return rental;</span>
-<span class="nc" id="L64">        } catch (ConstraintViolationException | NotFoundException exception) {</span>
-<span class="nc" id="L65">            throw exception;</span>
+<span class="fc" id="L64">        } catch (ConstraintViolationException | NotFoundException exception) {</span>
+<span class="fc" id="L65">            throw exception;</span>
 <span class="nc" id="L66">        } catch (SQLException exception) {</span>
 <span class="nc" id="L67">            throw translate(&quot;update rental&quot;, exception);</span>
         }
@@ -85,19 +85,19 @@ public class RentalRepository {
 
     /** Finds active rentals for an owner's items, sorted by due date. */
     public List&lt;Rental&gt; findActiveByOwner(long ownerId) {
-<span class="nc" id="L88">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L89">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
+<span class="fc" id="L88">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L89">        try (PreparedStatement statement = database.connection().prepareStatement(&quot;&quot;&quot;</span>
                 SELECT r.* FROM rentals r
                 JOIN listed_items i ON i.item_id = r.item_id
                 WHERE i.owner_id = ? AND r.status = 'active'
                 ORDER BY r.end_time, r.rental_id&quot;&quot;&quot;)) {
-<span class="nc" id="L94">            statement.setLong(1, ownerId);</span>
-<span class="nc" id="L95">            try (ResultSet rows = statement.executeQuery()) {</span>
-<span class="nc bnc" id="L96" title="All 2 branches missed.">                while (rows.next()) {</span>
-<span class="nc" id="L97">                    rentals.add(map(rows));</span>
+<span class="fc" id="L94">            statement.setLong(1, ownerId);</span>
+<span class="fc" id="L95">            try (ResultSet rows = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">                while (rows.next()) {</span>
+<span class="fc" id="L97">                    rentals.add(map(rows));</span>
                 }
             }
-<span class="nc" id="L100">            return rentals;</span>
+<span class="fc" id="L100">            return rentals;</span>
 <span class="nc" id="L101">        } catch (MappingException exception) {</span>
 <span class="nc" id="L102">            throw exception;</span>
 <span class="nc" id="L103">        } catch (SQLException exception) {</span>
@@ -142,10 +142,10 @@ public class RentalRepository {
     }
 
     private static RuntimeException translate(String operation, SQLException exception) {
-<span class="nc bnc" id="L145" title="All 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
-<span class="nc bnc" id="L146" title="All 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
-<span class="nc bnc" id="L147" title="All 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
-<span class="nc" id="L148">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="pc bpc" id="L146" title="3 of 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
+<span class="fc" id="L148">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
         }
 <span class="nc" id="L150">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
     }

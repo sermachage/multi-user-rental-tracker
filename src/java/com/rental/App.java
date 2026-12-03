@@ -1,6 +1,7 @@
 package com.rental;
 
 import java.nio.file.Path;
+import java.util.Scanner;
 
 import com.rental.infrastructure.Database;
 import com.rental.repository.ItemRepository;
@@ -22,13 +23,17 @@ public class App {
 
     /** JVM calls this method first when the program starts. */
     public static void main(String[] args) {
-        try (Database database = new Database(Path.of("data", "app.db"))) {
+        run(Path.of("data", "app.db"), new Scanner(System.in));
+    }
+
+    static void run(Path databasePath, Scanner input) {
+        try (Database database = new Database(databasePath)) {
             UserRepository users = new UserRepository(database);
             ItemRepository items = new ItemRepository(database);
             RentalRepository rentals = new RentalRepository(database);
             AppConfigurationRepository configuration = new AppConfigurationRepository(database);
             RentalService service = new RentalService(users, items, rentals, configuration);
-            new Menu(service, users, items).run();
+            new Menu(service, users, items, input).run();
         } catch (Exception exception) {
             System.out.println("The application could not start: " + exception.getMessage());
         }

@@ -38,8 +38,8 @@ public class ItemRepository {
             }
 <span class="nc" id="L39">        } catch (ConstraintViolationException | NotFoundException | MappingException exception) {</span>
 <span class="nc" id="L40">            throw exception;</span>
-<span class="nc" id="L41">        } catch (SQLException exception) {</span>
-<span class="nc" id="L42">            throw translate(&quot;insert item&quot;, exception);</span>
+<span class="fc" id="L41">        } catch (SQLException exception) {</span>
+<span class="fc" id="L42">            throw translate(&quot;insert item&quot;, exception);</span>
         }
     }
 
@@ -49,12 +49,12 @@ public class ItemRepository {
                 &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;)) {
 <span class="fc" id="L50">            statement.setString(1, item.status().dbValue());</span>
 <span class="fc" id="L51">            statement.setLong(2, item.itemId());</span>
-<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            if (statement.executeUpdate() == 0) {</span>
-<span class="nc" id="L53">                throw new NotFoundException(&quot;Item not found: &quot; + item.itemId());</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            if (statement.executeUpdate() == 0) {</span>
+<span class="fc" id="L53">                throw new NotFoundException(&quot;Item not found: &quot; + item.itemId());</span>
             }
 <span class="fc" id="L55">            return item;</span>
-<span class="nc" id="L56">        } catch (ConstraintViolationException | NotFoundException exception) {</span>
-<span class="nc" id="L57">            throw exception;</span>
+<span class="fc" id="L56">        } catch (ConstraintViolationException | NotFoundException exception) {</span>
+<span class="fc" id="L57">            throw exception;</span>
 <span class="nc" id="L58">        } catch (SQLException exception) {</span>
 <span class="nc" id="L59">            throw translate(&quot;update item status&quot;, exception);</span>
         }
@@ -62,15 +62,15 @@ public class ItemRepository {
 
     /** Assigns seeded listings to the account selected during first-run setup. */
     public void transferOwner(long previousOwnerId, long newOwnerId) {
-<span class="nc" id="L65">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
+<span class="fc" id="L65">        try (PreparedStatement statement = database.connection().prepareStatement(</span>
                 &quot;UPDATE listed_items SET owner_id = ? WHERE owner_id = ?&quot;)) {
-<span class="nc" id="L67">            statement.setLong(1, newOwnerId);</span>
-<span class="nc" id="L68">            statement.setLong(2, previousOwnerId);</span>
-<span class="nc" id="L69">            statement.executeUpdate();</span>
+<span class="fc" id="L67">            statement.setLong(1, newOwnerId);</span>
+<span class="fc" id="L68">            statement.setLong(2, previousOwnerId);</span>
+<span class="fc" id="L69">            statement.executeUpdate();</span>
 <span class="nc" id="L70">        } catch (SQLException exception) {</span>
 <span class="nc" id="L71">            throw translate(&quot;transfer item ownership&quot;, exception);</span>
-<span class="nc" id="L72">        }</span>
-<span class="nc" id="L73">    }</span>
+<span class="fc" id="L72">        }</span>
+<span class="fc" id="L73">    }</span>
 
     /** Finds an item by id. */
     public Optional&lt;Item&gt; findById(long id) {
@@ -80,8 +80,8 @@ public class ItemRepository {
 <span class="fc" id="L80">            try (ResultSet rows = statement.executeQuery()) {</span>
 <span class="pc bpc" id="L81" title="1 of 2 branches missed.">                return rows.next() ? Optional.of(map(rows)) : Optional.empty();</span>
             }
-<span class="nc" id="L83">        } catch (MappingException exception) {</span>
-<span class="nc" id="L84">            throw exception;</span>
+<span class="fc" id="L83">        } catch (MappingException exception) {</span>
+<span class="fc" id="L84">            throw exception;</span>
 <span class="nc" id="L85">        } catch (SQLException exception) {</span>
 <span class="nc" id="L86">            throw translate(&quot;find item&quot;, exception);</span>
         }
@@ -94,7 +94,7 @@ public class ItemRepository {
 
     /** Lists currently available items owned by a user. */
     public List&lt;Item&gt; findAvailableByOwner(long ownerId) {
-<span class="nc" id="L97">        return query(&quot;&quot;&quot;</span>
+<span class="fc" id="L97">        return query(&quot;&quot;&quot;</span>
                 SELECT * FROM listed_items
                 WHERE owner_id = ? AND status = 'available'
                 ORDER BY item_id&quot;&quot;&quot;, ownerId);
@@ -125,16 +125,16 @@ public class ItemRepository {
 <span class="fc" id="L125">                    rows.getInt(&quot;cost_per_day&quot;),</span>
 <span class="fc" id="L126">                    ItemStatus.fromDbValue(rows.getString(&quot;status&quot;)),</span>
 <span class="pc bpc" id="L127" title="1 of 2 branches missed.">                    created == null ? null : LocalDateTime.parse(created.replace(' ', 'T')));</span>
-<span class="nc" id="L128">        } catch (SQLException | RuntimeException exception) {</span>
-<span class="nc" id="L129">            throw new MappingException(&quot;Could not map item row&quot;, exception);</span>
+<span class="fc" id="L128">        } catch (SQLException | RuntimeException exception) {</span>
+<span class="fc" id="L129">            throw new MappingException(&quot;Could not map item row&quot;, exception);</span>
         }
     }
 
     private static RuntimeException translate(String operation, SQLException exception) {
-<span class="nc bnc" id="L134" title="All 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
-<span class="nc bnc" id="L135" title="All 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
-<span class="nc bnc" id="L136" title="All 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
-<span class="nc" id="L137">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        String text = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="pc bpc" id="L135" title="3 of 6 branches missed.">        if (text.contains(&quot;unique&quot;) || text.contains(&quot;not null&quot;) || text.contains(&quot;check&quot;)</span>
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">                || text.contains(&quot;foreign key&quot;)) {</span>
+<span class="fc" id="L137">            return new ConstraintViolationException(&quot;Constraint violation while trying to &quot; + operation, exception);</span>
         }
 <span class="nc" id="L139">        return new DatabaseException(&quot;Database failure while trying to &quot; + operation, exception);</span>
     }

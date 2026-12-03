@@ -42,10 +42,10 @@ public class AppConfigurationRepository {
                 ON CONFLICT(singleton_id) DO UPDATE SET owner_id = excluded.owner_id&quot;&quot;&quot;)) {
 <span class="fc" id="L43">            statement.setLong(1, ownerId);</span>
 <span class="fc" id="L44">            statement.executeUpdate();</span>
-<span class="nc" id="L45">        } catch (SQLException exception) {</span>
-<span class="nc bnc" id="L46" title="All 2 branches missed.">            String message = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
-<span class="nc bnc" id="L47" title="All 4 branches missed.">            if (message.contains(&quot;constraint&quot;) || message.contains(&quot;foreign key&quot;)) {</span>
-<span class="nc" id="L48">                throw new ConstraintViolationException(</span>
+<span class="fc" id="L45">        } catch (SQLException exception) {</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">            String message = exception.getMessage() == null ? &quot;&quot; : exception.getMessage().toLowerCase();</span>
+<span class="pc bpc" id="L47" title="3 of 4 branches missed.">            if (message.contains(&quot;constraint&quot;) || message.contains(&quot;foreign key&quot;)) {</span>
+<span class="fc" id="L48">                throw new ConstraintViolationException(</span>
                         &quot;Could not save configured owner&quot;, exception);
             }
 <span class="nc" id="L51">            throw new DatabaseException(&quot;Could not save application configuration&quot;, exception);</span>
