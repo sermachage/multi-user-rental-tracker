@@ -91,6 +91,35 @@ class RentalServiceTest {
     }
 
     @Test
+    void serviceProvidesMenuRecordDetailsAndClassifiesFailures(@TempDir Path temp) throws Exception {
+        try (Database database = new Database(temp.resolve("app.db"))) {
+            UserRepository users = new UserRepository(database);
+            ItemRepository items = new ItemRepository(database);
+            RentalRepository rentals = new RentalRepository(database);
+            RentalService service = service(database, users, items, rentals);
+
+            User owner = users.insert(User.newUser("liisa"));
+            User renter = users.insert(User.newUser("meelis"));
+            Item item = service.listItem(owner.id(), "Ladder", "6 steps", 5);
+            Rental rental = service.rent(renter.id(), item.itemId(), 1);
+
+            assertEquals(owner, service.findItemOwner(item));
+            assertEquals(item.itemId(), service.findRentalItem(owner.id(), rental).itemId());
+            assertEquals(renter, service.findRentalRenter(rental));
+            assertEquals(RentalService.ErrorCategory.NOT_FOUND,
+                    service.errorCategory(new NotFoundException("missing")));
+            assertEquals(RentalService.ErrorCategory.CONSTRAINT,
+                    service.errorCategory(new ConstraintViolationException("conflict", null)));
+            assertEquals(RentalService.ErrorCategory.MAPPING,
+                    service.errorCategory(new MappingException("invalid row", null)));
+            assertEquals(RentalService.ErrorCategory.DATABASE,
+                    service.errorCategory(new DatabaseException("database failure", null)));
+            assertEquals(RentalService.ErrorCategory.OTHER,
+                    service.errorCategory(new IllegalArgumentException("invalid")));
+        }
+    }
+
+    @Test
     void listingsIncludeAvailableItemsFromOtherOwnersOnly(@TempDir Path temp) throws Exception {
         try (Database database = new Database(temp.resolve("app.db"))) {
             UserRepository users = new UserRepository(database);

@@ -26,7 +26,7 @@ class MenuTest {
             RentalService service = new RentalService(users, items, rentals);
             AuthService auth = new AuthService(users, new Pbkdf2PasswordHasher());
 
-            Menu firstRun = new Menu(service, auth, users, items, new Scanner(
+            Menu firstRun = new Menu(service, auth, new Scanner(
                     "2\nliisa\npassword\n1\nLadder\n6-step aluminium ladder\n5\n5\n"));
             firstRun.run();
 
@@ -38,7 +38,7 @@ class MenuTest {
             User otherOwner = auth.register("meelis", "other password");
             Item otherListing = service.listItem(otherOwner.id(), "Pressure washer", "Outdoor", 8);
 
-            new Menu(service, auth, users, items, new Scanner(
+            new Menu(service, auth, new Scanner(
                     "1\nliisa\nwrong password\n1\nliisa\npassword\n3\n1\n3\n5\n")).run();
             assertEquals(owner, users.findByUsername("liisa").orElseThrow());
             assertEquals(otherOwner.id(), items.findById(otherListing.itemId()).orElseThrow().ownerId());
@@ -61,7 +61,7 @@ class MenuTest {
                 service.listItem(owner.id(), "Item " + i, "Description", i);
             }
 
-            new Menu(service, auth, users, items, new Scanner(
+            new Menu(service, auth, new Scanner(
                     "1\nowner\npassword\n2\nnext\nprevious\n1\n1\n2\n1\n1\n5\n")).run();
 
             assertEquals(ItemStatus.AVAILABLE, items.findById(firstItem.itemId()).orElseThrow().status());
@@ -81,7 +81,7 @@ class MenuTest {
             Item item = service.listItem(owner.id(), "Ladder", "Six steps", 5);
             Rental rental = service.rent(renter.id(), item.itemId(), 2);
 
-            new Menu(service, auth, users, items, new Scanner(
+            new Menu(service, auth, new Scanner(
                     "1\nowner\npassword\n4\n1\n1\n5\n")).run();
 
             Rental returnedRental = rentals.findById(rental.rentalId()).orElseThrow();

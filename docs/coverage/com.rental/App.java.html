@@ -33,7 +33,7 @@ import com.rental.transport.Menu;
 <span class="nc" id="L33">            RentalRepository rentals = new RentalRepository(database);</span>
 <span class="nc" id="L34">            RentalService service = new RentalService(users, items, rentals);</span>
 <span class="nc" id="L35">            AuthService auth = new AuthService(users, new Pbkdf2PasswordHasher());</span>
-<span class="nc" id="L36">            new Menu(service, auth, users, items).run();</span>
+<span class="nc" id="L36">            new Menu(service, auth).run();</span>
 <span class="nc" id="L37">        } catch (DatabaseException | SQLException exception) {</span>
 <span class="nc" id="L38">            StructuredLogger.application().log(StructuredLogger.Level.ERROR, &quot;app.start.failed&quot;,</span>
 <span class="nc" id="L39">                    Map.of(&quot;error&quot;, exception.getClass().getSimpleName()));</span>

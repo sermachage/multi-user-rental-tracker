@@ -6,7 +6,6 @@ import java.util.Scanner;
 
 import com.rental.domain.*;
 import com.rental.infrastructure.StructuredLogger;
-import com.rental.repository.*;
 import com.rental.service.AuthService;
 import com.rental.service.AuthenticationException;
 import com.rental.service.RentalService;
@@ -17,23 +16,18 @@ public class Menu {
 
     private final RentalService service;
     private final AuthService auth;
-    private final UserRepository users;
-    private final ItemRepository items;
     private final Scanner input;
     private User currentUser;
 
     /** Creates the interactive menu using the process console. */
-    public Menu(RentalService service, AuthService auth, UserRepository users, ItemRepository items) {
-        this(service, auth, users, items, new Scanner(System.in));
+    public Menu(RentalService service, AuthService auth) {
+        this(service, auth, new Scanner(System.in));
     }
 
     /** Creates the menu with an input source, allowing the console flow to be tested. */
-    public Menu(RentalService service, AuthService auth, UserRepository users,
-                ItemRepository items, Scanner input) {
+    public Menu(RentalService service, AuthService auth, Scanner input) {
         this.service = service;
         this.auth = auth;
-        this.users = users;
-        this.items = items;
         this.input = input;
     }
 
@@ -56,9 +50,11 @@ public class Menu {
                     default -> System.out.println("Please choose an option from the menu.");
                 }
             } catch (RuntimeException exception) {
-                StructuredLogger.application().log(
-                        exception instanceof DatabaseException || exception instanceof MappingException
-                                ? StructuredLogger.Level.ERROR : StructuredLogger.Level.WARN,
+                StructuredLogger.Level level = switch (service.errorCategory(exception)) {
+                    case DATABASE, MAPPING -> StructuredLogger.Level.ERROR;
+                    default -> StructuredLogger.Level.WARN;
+                };
+                StructuredLogger.application().log(level,
                         "menu.operation.failed",
                         Map.of("choice", choice, "error", exception.getClass().getSimpleName()));
                 printFriendlyError(exception);
@@ -148,8 +144,7 @@ public class Menu {
                 System.out.print((i - start + 1) + ") " + item.itemName()
                         + "  " + (rentalMode ? item.costPerDay() + "/day" : item.status().dbValue()));
                 if (rentalMode) {
-                    User itemOwner = users.findById(item.ownerId()).orElseThrow(
-                            () -> new NotFoundException("Owner not found"));
+                    User itemOwner = service.findItemOwner(item);
                     System.out.print("  " + itemOwner.username());
                 }
                 System.out.println();
@@ -222,8 +217,7 @@ public class Menu {
     }
 
     private void printItemDetail(Item item) {
-        User itemOwner = users.findById(item.ownerId()).orElseThrow(
-                () -> new NotFoundException("Owner not found"));
+        User itemOwner = service.findItemOwner(item);
         System.out.println("\n=== " + item.itemName() + " ===");
         System.out.println("description    " + item.description());
         System.out.println("cost per day   " + item.costPerDay());
@@ -236,10 +230,8 @@ public class Menu {
         List<Rental> rentals = service.activeRentals(currentUser.id());
         for (int i = 0; i < rentals.size(); i++) {
             Rental rental = rentals.get(i);
-            Item item = items.findById(rental.itemId()).orElseThrow(
-                    () -> new NotFoundException("Rental item not found"));
-            User renter = users.findById(rental.renterId()).orElseThrow(
-                    () -> new NotFoundException("Renter not found"));
+            Item item = service.findRentalItem(currentUser.id(), rental);
+            User renter = service.findRentalRenter(rental);
             System.out.println((i + 1) + ") " + item.itemName() + "  " + renter.username()
                     + "  due " + rental.endTime());
         }
@@ -264,10 +256,8 @@ public class Menu {
     }
 
     private void returnDetail(Rental rental) {
-        Item item = items.findById(rental.itemId()).orElseThrow(
-                () -> new NotFoundException("Rental item not found"));
-        User renter = users.findById(rental.renterId()).orElseThrow(
-                () -> new NotFoundException("Renter not found"));
+        Item item = service.findRentalItem(currentUser.id(), rental);
+        User renter = service.findRentalRenter(rental);
         System.out.println("\n=== " + item.itemName() + " ===");
         System.out.println("renter   " + renter.username());
         System.out.println("start    " + rental.startTime());
@@ -291,18 +281,18 @@ public class Menu {
     }
 
     private void printFriendlyError(RuntimeException exception) {
-        if (exception instanceof ConstraintViolationException) {
-            System.out.println("That change conflicts with saved data.");
-        } else if (exception instanceof NotFoundException) {
-            System.out.println("The requested record could not be found.");
-        } else if (exception instanceof MappingException) {
-            System.out.println("Saved data could not be read.");
-        } else if (exception instanceof DatabaseException) {
-            System.out.println("The database could not complete the operation.");
-        } else if (exception instanceof IllegalArgumentException || exception instanceof IllegalStateException) {
-            System.out.println(exception.getMessage());
-        } else {
-            System.out.println("The operation could not be completed. Please try again.");
+        switch (service.errorCategory(exception)) {
+            case CONSTRAINT -> System.out.println("That change conflicts with saved data.");
+            case NOT_FOUND -> System.out.println("The requested record could not be found.");
+            case MAPPING -> System.out.println("Saved data could not be read.");
+            case DATABASE -> System.out.println("The database could not complete the operation.");
+            case OTHER -> {
+                if (exception instanceof IllegalArgumentException || exception instanceof IllegalStateException) {
+                    System.out.println(exception.getMessage());
+                } else {
+                    System.out.println("The operation could not be completed. Please try again.");
+                }
+            }
         }
     }
 

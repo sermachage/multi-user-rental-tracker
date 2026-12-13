@@ -33,7 +33,7 @@ public class App {
             RentalRepository rentals = new RentalRepository(database);
             RentalService service = new RentalService(users, items, rentals);
             AuthService auth = new AuthService(users, new Pbkdf2PasswordHasher());
-            new Menu(service, auth, users, items).run();
+            new Menu(service, auth).run();
         } catch (DatabaseException | SQLException exception) {
             StructuredLogger.application().log(StructuredLogger.Level.ERROR, "app.start.failed",
                     Map.of("error", exception.getClass().getSimpleName()));

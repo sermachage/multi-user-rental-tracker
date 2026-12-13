@@ -7,9 +7,9 @@ import com.rental.infrastructure.StructuredLogger;
 /** Identifies a database row that cannot be mapped safely into a domain object. */
 public class MappingException extends RuntimeException {
     public MappingException(String message, Throwable cause) {
-<span class="nc" id="L10">        super(message, cause);</span>
-<span class="nc" id="L11">        StructuredLogger.application().log(StructuredLogger.Level.ERROR, &quot;db.mapping.failed&quot;,</span>
-<span class="nc" id="L12">                Map.of(&quot;error&quot;, &quot;malformed_record&quot;));</span>
-<span class="nc" id="L13">    }</span>
+<span class="fc" id="L10">        super(message, cause);</span>
+<span class="fc" id="L11">        StructuredLogger.application().log(StructuredLogger.Level.ERROR, &quot;db.mapping.failed&quot;,</span>
+<span class="fc" id="L12">                Map.of(&quot;error&quot;, &quot;malformed_record&quot;));</span>
+<span class="fc" id="L13">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

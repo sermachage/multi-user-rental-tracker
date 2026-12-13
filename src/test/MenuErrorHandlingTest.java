@@ -40,7 +40,7 @@ class MenuErrorHandlingTest {
 
             try {
                 System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-                new Menu(service, auth, users, items,
+                new Menu(service, auth,
                         new Scanner("1\nliisa\npassword\n2\n5\n")).run();
             } finally {
                 System.setOut(originalOut);
