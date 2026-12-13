@@ -65,6 +65,16 @@ not.
 - Preserve rental history after returns and enforce item and rental status transitions in the service and domain model.
 - Paginate item lists in groups of five.
 
+## Input validation
+
+Validation rules are defined once on each domain entity and invoked by the service before persistence:
+
+- `User.validateUsername` and `User.validatePassword` are called by `AuthService.register` before the password is hashed and the user is inserted.
+- `Item.validateListing` is called by `RentalService.listItem` before the item is inserted. It checks the owner ID, required text, and non-negative daily cost.
+- `Rental.validateNewRental` is called by `RentalService.rent` before referenced records are loaded or a rental is inserted. It checks IDs, start time, and that the duration is at least one day.
+
+Menu handlers collect input and pass it to the service; they do not duplicate these field rules. Repositories handle persistence, not domain validation. Calling a repository directly bypasses the entity validators: database constraints still reject some invalid values, but whitespace-only text can satisfy `NOT NULL`, and a direct user insert can bypass password hashing.
+
 ## Architecture
 
 The application is organized into five layers:
