@@ -19,6 +19,22 @@ import java.time.LocalDateTime;
 public record Item(Long itemId, Long ownerId, String itemName, String description,
                    int costPerDay, ItemStatus status, LocalDateTime createdAt) {
 
+    /** Validates all listing fields before an item is inserted. */
+    public static void validateListing(Long ownerId, String itemName, String description, int costPerDay) {
+        if (ownerId == null || ownerId <= 0) {
+            throw new IllegalArgumentException("owner id must be positive");
+        }
+        if (itemName == null || itemName.isBlank()) {
+            throw new IllegalArgumentException("item name cannot be empty");
+        }
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("description cannot be empty");
+        }
+        if (costPerDay < 0) {
+            throw new IllegalArgumentException("cost per day cannot be negative");
+        }
+    }
+
     /** Factory for a new, unsaved listing. Every new listing starts as AVAILABLE. */
     public static Item newListing(Long ownerId, String itemName, String description, int costPerDay) {
         return new Item(null, ownerId, itemName, description, costPerDay, ItemStatus.AVAILABLE, null);

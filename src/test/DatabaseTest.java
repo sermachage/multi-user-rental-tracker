@@ -1,14 +1,38 @@
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.rental.infrastructure.Database;
+import com.rental.repository.DatabaseException;
 
 /** Tests real SQLite schema creation and constraints. */
 class DatabaseTest {
+    @Test
+    void malformedDatabaseFailsWithTypedStartupError(@TempDir Path temp) throws Exception {
+        Path malformedDatabase = temp.resolve("malformed.db");
+        Files.writeString(malformedDatabase, "not a SQLite database");
+
+        DatabaseException exception = assertThrows(DatabaseException.class,
+                () -> new Database(malformedDatabase));
+
+        assertEquals("Cannot open database", exception.getMessage());
+        assertInstanceOf(SQLException.class, exception.getCause());
+    }
+
+    @Test
+    void closeClosesTheOwnedConnection(@TempDir Path temp) throws Exception {
+        Database database = new Database(temp.resolve("app.db"));
+        var connection = database.connection();
+
+        database.close();
+
+        assertTrue(connection.isClosed());
+    }
+
     @Test
     void createsAllTables(@TempDir Path temp) throws Exception {
         try (Database database = new Database(temp.resolve("app.db"))) {

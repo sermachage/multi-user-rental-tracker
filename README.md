@@ -1,6 +1,6 @@
 # Rental Tracker
 
-A Java command-line application for listing items, lending them to renters, and tracking returns. The app stores users, listings, and rental history in SQLite.
+A Java command-line application for listing items, lending them to renters, and tracking returns. The app stores users, listings, and rental history in SQLite. Users register and log in before reaching the rental menu.
 
 ## Requirements
 
@@ -21,16 +21,48 @@ The command compiles the application, runs the test suite against temporary SQLi
 mvn -q compile exec:java
 ```
 
-The application opens `data/app.db` and creates the database schema if needed. On first launch it asks for the owner's username; if the database contains the demo seed, that account is claimed and its listings stay attached. Later launches load the selected owner without asking again. The repository includes a seeded demo database with six listings.
+The application opens `data/app.db` and creates the database schema if needed. Each launch prompts users to log in or register. Registration stores a salted PBKDF2-HMAC-SHA-256 password hash; login verifies the entered password against that hash. Exiting clears the in-memory login session.
+
+The checked-in seed database contains three demo accounts: `owner-a`, `owner-b`,
+and `renter`. For local demonstrations only, all three use the password
+`rental-demo-2026`; each account's database value is a separately salted
+PBKDF2 hash. The two owners have three available listings each. Replace these
+demo credentials before using the database outside a local demonstration.
+
+## Run with Docker
+
+Build the image from the repository root:
+
+```bash
+docker build -t rental-tracker .
+```
+
+Create a named volume and run the interactive application:
+
+```bash
+docker volume create rental-tracker-data
+docker run --rm -it -v rental-tracker-data:/app/data rental-tracker
+```
+
+The image includes the seed database. Docker initializes a new named volume from
+the image's `/app/data` directory; subsequent runs reuse the database and log
+stored in that volume, so they survive container removal and image rebuilds.
+The container runs as a non-root user. Docker and an internet connection for
+image/dependency downloads are required; a local Java or Maven installation is
+not.
 
 ## Features
 
-- Create and persist the owner account on first use; load the existing account on later runs.
-- List items with a name, description, and daily cost.
-- Browse inventory, inspect item details, and delist or relist items.
-- Record rentals with a renter and duration; existing renter accounts are reused.
-- View active rentals by due date and confirm returns without deleting rental history.
-- Enforce item and rental status transitions in the domain model.
+- Register an account and securely store its password hash.
+- Log in with an existing username and password; invalid credentials receive a generic, readable message.
+- Log out when exiting the application.
+- Every logged-in user can list items, view their own inventory, and delist or relist only their own items.
+- Browse available listings from other users, inspect the owner and item details, and rent as the logged-in user.
+- View active rentals for your own listings and confirm returns only for items you own.
+- Validate account, listing, and rental fields in their domain entities before write operations reach the database.
+- Close the database connection even if schema initialization fails, and show short user-facing errors instead of database details.
+- Write structured UTC events to `data/app.log` for account, listing, rental, database, validation, and failure activity; passwords are redacted and never logged.
+- Preserve rental history after returns and enforce item and rental status transitions in the service and domain model.
 - Paginate item lists in groups of five.
 
 ## Architecture
@@ -40,12 +72,12 @@ The application is organized into five layers:
 | Layer | Package | Responsibility |
 |---|---|---|
 | Transport | `com.rental.transport` | Menus, prompts, and command-line output |
-| Service | `com.rental.service` | Business rules and rental workflows |
+| Service | `com.rental.service` | Authentication, business rules, and rental workflows |
 | Repository | `com.rental.repository` | SQL queries and typed database errors |
-| Infrastructure | `com.rental.infrastructure` | SQLite connection and schema initialization |
+| Infrastructure | `com.rental.infrastructure` | SQLite connection, schema initialization, and PBKDF2 password hashing |
 | Domain | `com.rental.domain` | Users, items, rentals, and lifecycle state machines |
 
-`App` wires the layers together using constructor injection.
+`App` wires the layers together using constructor injection. `AuthService` depends on the `PasswordHasher` service port, implemented by `Pbkdf2PasswordHasher` in infrastructure.
 
 ## Item lifecycle
 
@@ -65,6 +97,6 @@ SQLite data is stored in `data/app.db`. The schema contains:
 - `users` — owner and renter accounts
 - `listed_items` — item listings and current status
 - `rentals` — rental and return history
-- `app_configuration` — the selected owner account id
+- `app_configuration` — retained for compatibility with the earlier single-owner version; the current multi-user flow does not use it
 
 See [`docs/er-diagram.md`](docs/er-diagram.md) for table columns, constraints, and relationships.

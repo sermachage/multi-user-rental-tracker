@@ -1,0 +1,11 @@
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+*.class
+target
+docs/coverage
+data/app.log
+data/app.db-shm
+data/app.db-wal

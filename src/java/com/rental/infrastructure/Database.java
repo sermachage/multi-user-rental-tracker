@@ -1,11 +1,13 @@
 package com.rental.infrastructure;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Map;
 
 import com.rental.repository.DatabaseException;
 
@@ -16,15 +18,29 @@ public class Database implements AutoCloseable {
 
     /** Opens {@code databasePath}, creates parent directories, and initializes the schema. */
     public Database(Path databasePath) {
+        Connection opened = null;
+        StructuredLogger.application().log(StructuredLogger.Level.INFO,
+                "db.connection.opening", Map.of("database", "sqlite"));
         try {
             if (databasePath.getParent() != null) {
                 Files.createDirectories(databasePath.getParent());
             }
-            connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
-            connection.setAutoCommit(true);
-            createSchema(connection);
-        } catch (Exception exception) {
-            throw new DatabaseException("Cannot open database", exception);
+            opened = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
+            opened.setAutoCommit(true);
+            createSchema(opened);
+            connection = opened;
+        } catch (IOException | SQLException exception) {
+            DatabaseException failure = new DatabaseException("Cannot open database", exception);
+            if (opened != null) {
+                try {
+                    opened.close();
+                } catch (SQLException closeException) {
+                    failure.addSuppressed(closeException);
+                }
+            }
+            StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.connection.open.failed",
+                    Map.of("error", exception.getClass().getSimpleName()));
+            throw failure;
         }
     }
 
@@ -81,7 +97,15 @@ public class Database implements AutoCloseable {
 
     /** Closes the database connection. */
     @Override
-    public void close() throws Exception {
-        connection.close();
+    public void close() throws SQLException {
+        try {
+            connection.close();
+        } catch (SQLException exception) {
+            StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.connection.close.failed",
+                    Map.of("error", exception.getClass().getSimpleName()));
+            throw exception;
+        }
+        StructuredLogger.application().log(StructuredLogger.Level.INFO,
+                "db.connection.closed", Map.of("database", "sqlite"));
     }
 }

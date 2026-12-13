@@ -2,10 +2,12 @@ package com.rental.repository;
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 
 import com.rental.domain.User;
 import com.rental.infrastructure.Database;
+import com.rental.infrastructure.StructuredLogger;
 
 /** Stores and loads users and renters. */
 public class UserRepository {
@@ -67,7 +69,7 @@ public class UserRepository {
         }
     }
 
-    /** Finds the first account. This project uses one owner account. */
+    /** Finds the first account in database id order. */
     public Optional<User> findFirst() {
         try (PreparedStatement statement = database.connection().prepareStatement(
                 "SELECT id, username, password, created_at FROM users ORDER BY id LIMIT 1");
@@ -113,8 +115,12 @@ public class UserRepository {
         String text = exception.getMessage() == null ? "" : exception.getMessage().toLowerCase();
         if (text.contains("unique") || text.contains("not null") || text.contains("check")
                 || text.contains("foreign key")) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "db.query.failed",
+                    Map.of("op", operation, "error", "constraint_violation"));
             return new ConstraintViolationException("Constraint violation while trying to " + operation, exception);
         }
+        StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.query.failed",
+                Map.of("op", operation, "error", "database_failure"));
         return new DatabaseException("Database failure while trying to " + operation, exception);
     }
 }

@@ -4,11 +4,13 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.rental.domain.Item;
 import com.rental.domain.ItemStatus;
 import com.rental.infrastructure.Database;
+import com.rental.infrastructure.StructuredLogger;
 
 /** Stores and queries listed items. */
 public class ItemRepository {
@@ -92,12 +94,12 @@ public class ItemRepository {
         return query("SELECT * FROM listed_items WHERE owner_id = ? ORDER BY item_id", ownerId);
     }
 
-    /** Lists currently available items owned by a user. */
-    public List<Item> findAvailableByOwner(long ownerId) {
+    /** Lists available listings belonging to users other than the supplied user. */
+    public List<Item> findAvailableNotOwnedBy(long excludedOwnerId) {
         return query("""
                 SELECT * FROM listed_items
-                WHERE owner_id = ? AND status = 'available'
-                ORDER BY item_id""", ownerId);
+                WHERE owner_id != ? AND status = 'available'
+                ORDER BY item_id""", excludedOwnerId);
     }
 
     private List<Item> query(String sql, long ownerId) {
@@ -134,8 +136,12 @@ public class ItemRepository {
         String text = exception.getMessage() == null ? "" : exception.getMessage().toLowerCase();
         if (text.contains("unique") || text.contains("not null") || text.contains("check")
                 || text.contains("foreign key")) {
+            StructuredLogger.application().log(StructuredLogger.Level.WARN, "db.query.failed",
+                    Map.of("op", operation, "error", "constraint_violation"));
             return new ConstraintViolationException("Constraint violation while trying to " + operation, exception);
         }
+        StructuredLogger.application().log(StructuredLogger.Level.ERROR, "db.query.failed",
+                Map.of("op", operation, "error", "database_failure"));
         return new DatabaseException("Database failure while trying to " + operation, exception);
     }
 }
